@@ -1,0 +1,554 @@
+{
+  "rewardMinutes": {
+    "type": "number",
+    "label": "Первый ранг: минут с первого сообщения",
+    "value": 60,
+    "group": "Ранги и активность",
+    "min": 1,
+    "max": 1440,
+    "step": 1
+  },
+  "minMessages": {
+    "type": "number",
+    "label": "Минимум сообщений для награды",
+    "value": 5,
+    "group": "Активность",
+    "min": 1,
+    "max": 10000,
+    "step": 1
+  },
+  "recentMinutes": {
+    "type": "number",
+    "label": "Последнее сообщение не старше, минут",
+    "value": 10,
+    "group": "Активность",
+    "min": 1,
+    "max": 1440,
+    "step": 1
+  },
+  "excludeBots": {
+    "type": "checkbox",
+    "label": "Исключать известных ботов из встроенного списка",
+    "value": true,
+    "group": "Активность"
+  },
+  "excludedUsers": {
+    "type": "text",
+    "label": "Исключения: логины или ID через запятую",
+    "value": "",
+    "group": "Активность"
+  },
+  "allowRepeat": {
+    "type": "checkbox",
+    "label": "Повторять одиночную награду (только при отключённых рангах)",
+    "value": false,
+    "group": "Активность"
+  },
+  "maxUsers": {
+    "type": "number",
+    "label": "Предел зрителей; новые не принимаются при заполнении",
+    "value": 2000,
+    "group": "Активность",
+    "min": 10,
+    "max": 10000,
+    "step": 1
+  },
+  "maxQueue": {
+    "type": "number",
+    "label": "Предел очереди; остальные повторно проверяются позже",
+    "value": 50,
+    "group": "Активность",
+    "min": 1,
+    "max": 500,
+    "step": 1
+  },
+  "title": {
+    "type": "text",
+    "label": "Заголовок; доступны шаблоны текста",
+    "value": "ЛЕГЕНДА ЧАТА",
+    "group": "Внешний вид"
+  },
+  "titleFont": {
+    "type": "dropdown",
+    "label": "Шрифт заголовка «ЛЕГЕНДА ЧАТА»",
+    "value": "Segoe UI",
+    "group": "Внешний вид",
+    "options": {
+      "Segoe UI": "Segoe UI — современный",
+      "Arial": "Arial — простой",
+      "Georgia": "Georgia — с засечками",
+      "Times New Roman": "Times New Roman — классический",
+      "Verdana": "Verdana — широкий",
+      "Courier New": "Courier New — моноширинный"
+    }
+  },
+  "titleFontSize": {
+    "type": "slider",
+    "label": "Размер заголовка «ЛЕГЕНДА ЧАТА», px",
+    "value": 12,
+    "group": "Внешний вид",
+    "min": 8,
+    "max": 48,
+    "step": 1
+  },
+  "nameFontSize": {
+    "type": "slider",
+    "label": "Размер имени зрителя, px",
+    "value": 38,
+    "group": "Внешний вид",
+    "min": 12,
+    "max": 96,
+    "step": 1
+  },
+  "messageFontSize": {
+    "type": "slider",
+    "label": "Размер фразы благодарности, px",
+    "value": 22,
+    "group": "Внешний вид",
+    "min": 10,
+    "max": 64,
+    "step": 1
+  },
+  "thankText": {
+    "type": "text",
+    "label": "Текст: {displayName}, {minutes}, {messages}",
+    "value": "Спасибо, что провёл с нами целый час! 💜",
+    "group": "Внешний вид"
+  },
+  "primaryColor": {
+    "type": "colorpicker",
+    "label": "Основной цвет",
+    "value": "#a879ff",
+    "group": "Внешний вид"
+  },
+  "secondaryColor": {
+    "type": "colorpicker",
+    "label": "Дополнительный цвет",
+    "value": "#f1cc79",
+    "group": "Внешний вид"
+  },
+  "backgroundColor": {
+    "type": "colorpicker",
+    "label": "Цвет полупрозрачной плашки",
+    "value": "#151123",
+    "group": "Внешний вид"
+  },
+  "textColor": {
+    "type": "colorpicker",
+    "label": "Цвет текста",
+    "value": "#fff7ed",
+    "group": "Внешний вид"
+  },
+  "fontSize": {
+    "type": "number",
+    "label": "Базовый масштаб мелких подписей, px",
+    "value": 22,
+    "group": "Дополнительно",
+    "min": 12,
+    "max": 48,
+    "step": 1
+  },
+  "cardWidth": {
+    "type": "number",
+    "label": "Ширина плашки, px",
+    "value": 580,
+    "group": "Внешний вид",
+    "min": 280,
+    "max": 1000,
+    "step": 1
+  },
+  "cornerRadius": {
+    "type": "number",
+    "label": "Скругление углов, px",
+    "value": 24,
+    "group": "Внешний вид",
+    "min": 0,
+    "max": 60,
+    "step": 1
+  },
+  "position": {
+    "type": "dropdown",
+    "label": "Положение уведомления",
+    "value": "bottom-right",
+    "group": "Внешний вид",
+    "options": {
+      "top-left": "Сверху слева",
+      "top-right": "Сверху справа",
+      "bottom-left": "Снизу слева",
+      "bottom-right": "Снизу справа",
+      "center": "По центру"
+    }
+  },
+  "enterSeconds": {
+    "type": "number",
+    "label": "Длительность появления, секунд",
+    "value": 0.65,
+    "group": "Внешний вид",
+    "min": 0.1,
+    "max": 5,
+    "step": 0.05
+  },
+  "iconDelaySeconds": {
+    "type": "number",
+    "label": "Пауза перед эмблемой после появления плашки, секунд",
+    "value": 0.25,
+    "group": "Внешний вид",
+    "min": 0,
+    "max": 2,
+    "step": 0.05
+  },
+  "displaySeconds": {
+    "type": "number",
+    "label": "Длительность показа без переходов, секунд",
+    "value": 7,
+    "group": "Внешний вид",
+    "min": 1,
+    "max": 60,
+    "step": 0.5
+  },
+  "exitSeconds": {
+    "type": "number",
+    "label": "Длительность исчезновения, секунд",
+    "value": 0.55,
+    "group": "Внешний вид",
+    "min": 0.1,
+    "max": 5,
+    "step": 0.05
+  },
+  "gapSeconds": {
+    "type": "number",
+    "label": "Пауза между благодарностями, секунд",
+    "value": 1,
+    "group": "Внешний вид",
+    "min": 0,
+    "max": 30,
+    "step": 0.5
+  },
+  "particles": {
+    "type": "checkbox",
+    "label": "Включить лёгкие частицы",
+    "value": true,
+    "group": "Внешний вид"
+  },
+  "avatarEnabled": {
+    "type": "checkbox",
+    "label": "Показывать Twitch-аватар зрителя вместо печати",
+    "value": true,
+    "group": "Внешний вид"
+  },
+  "showMessages": {
+    "type": "checkbox",
+    "label": "Показывать число сообщений",
+    "value": true,
+    "group": "Внешний вид"
+  },
+  "showMinutes": {
+    "type": "checkbox",
+    "label": "Показывать минуты с первого сообщения",
+    "value": true,
+    "group": "Внешний вид"
+  },
+  "soundEnabled": {
+    "type": "checkbox",
+    "label": "Воспроизводить выбранный звук",
+    "value": false,
+    "group": "Звук"
+  },
+  "soundFile": {
+    "type": "sound-input",
+    "label": "Звук: /media/bell.mp3 или HTTPS-ссылка",
+    "value": "",
+    "group": "Звук"
+  },
+  "volume": {
+    "type": "number",
+    "label": "Громкость, %",
+    "value": 50,
+    "group": "Звук",
+    "min": 0,
+    "max": 100,
+    "step": 1
+  },
+  "persistence": {
+    "type": "checkbox",
+    "label": "Сохранять прогресс между перезапусками",
+    "value": true,
+    "group": "Сохранение и сессия"
+  },
+  "saveSeconds": {
+    "type": "number",
+    "label": "Интервал записи; максимум потерь при закрытии, секунд",
+    "value": 15,
+    "group": "Сохранение и сессия",
+    "min": 5,
+    "max": 60,
+    "step": 1
+  },
+  "retentionHours": {
+    "type": "number",
+    "label": "Удалять неактивных зрителей через, часов",
+    "value": 48,
+    "group": "Сохранение и сессия",
+    "min": 1,
+    "max": 720,
+    "step": 1
+  },
+  "resetMode": {
+    "type": "dropdown",
+    "label": "Способ сброса сессии",
+    "value": "idle",
+    "group": "Сохранение и сессия",
+    "options": {
+      "idle": "После общей неактивности чата",
+      "manual": "Только вручную"
+    }
+  },
+  "idleHours": {
+    "type": "number",
+    "label": "Сброс после отсутствия сообщений в чате, часов",
+    "value": 6,
+    "group": "Сохранение и сессия",
+    "min": 1,
+    "max": 168,
+    "step": 1
+  },
+  "storageNamespace": {
+    "type": "text",
+    "label": "Имя хранилища (латиница/цифры); одно на канал",
+    "value": "ChatThanksV1",
+    "group": "Сохранение и сессия"
+  },
+  "instanceRole": {
+    "type": "dropdown",
+    "label": "Роль: только один экземпляр может быть активным",
+    "value": "writer",
+    "group": "Сохранение и сессия",
+    "options": {
+      "writer": "Активный: сообщения, награды, запись",
+      "observer": "Наблюдатель: без наград и записи"
+    }
+  },
+  "resetToken": {
+    "type": "text",
+    "label": "Новый маркер сброса: измените значение и сохраните",
+    "value": "initial",
+    "group": "Сохранение и сессия"
+  },
+  "resetSession": {
+    "type": "button",
+    "label": "Сбросить сессию сейчас (необратимо)",
+    "value": "reset",
+    "group": "Сохранение и сессия"
+  },
+  "clearData": {
+    "type": "button",
+    "label": "Очистить зрителей и сохранённые данные (необратимо)",
+    "value": "clear",
+    "group": "Сохранение и сессия"
+  },
+  "testMode": {
+    "type": "checkbox",
+    "label": "Изолированный тест (сохраните, затем нажмите «Запустить тест»)",
+    "value": false,
+    "group": "Тестирование"
+  },
+  "testRewardSeconds": {
+    "type": "number",
+    "label": "Порог награды в тесте, секунд",
+    "value": 10,
+    "group": "Тестирование",
+    "min": 1,
+    "max": 600,
+    "step": 1
+  },
+  "testName": {
+    "type": "text",
+    "label": "Имя тестового зрителя",
+    "value": "NightWalker",
+    "group": "Тестирование"
+  },
+  "testMessages": {
+    "type": "number",
+    "label": "Число сообщений в тестовой анимации",
+    "value": 5,
+    "group": "Тестирование",
+    "min": 1,
+    "max": 10000,
+    "step": 1
+  },
+  "testActivity": {
+    "type": "button",
+    "label": "Запустить / повторить изолированный тест",
+    "value": "messages",
+    "group": "Тестирование"
+  },
+  "testAlert": {
+    "type": "button",
+    "label": "Показать тестовую анимацию без записи прогресса",
+    "value": "test",
+    "group": "Тестирование"
+  },
+  "statsFont": {
+    "type": "dropdown",
+    "label": "Шрифт статистики: время и сообщения",
+    "value": "Segoe UI",
+    "group": "Внешний вид",
+    "options": {
+      "Segoe UI": "Segoe UI — современный",
+      "Arial": "Arial — простой",
+      "Georgia": "Georgia — с засечками",
+      "Times New Roman": "Times New Roman — классический",
+      "Verdana": "Verdana — широкий",
+      "Courier New": "Courier New — моноширинный"
+    }
+  },
+  "statsFontSize": {
+    "type": "slider",
+    "label": "Размер текста статистики, px",
+    "value": 11,
+    "group": "Внешний вид",
+    "min": 8,
+    "max": 36,
+    "step": 1
+  },
+  "ranksEnabled": {
+    "type": "checkbox",
+    "label": "Три ранга (отключено — прежняя одиночная награда)",
+    "value": true,
+    "group": "Ранги и активность"
+  },
+  "showPosition": {
+    "type": "checkbox",
+    "label": "Показывать место по числу сообщений",
+    "value": true,
+    "group": "Ранги и активность"
+  },
+  "rank1Name": {
+    "type": "text",
+    "label": "Ранг 1: название",
+    "value": "Адепт",
+    "group": "Ранги и активность"
+  },
+  "rank1Text": {
+    "type": "text",
+    "label": "Ранг 1: фраза благодарности",
+    "value": "Твой путь в нашей обители начался.",
+    "group": "Ранги и активность"
+  },
+  "rank2Name": {
+    "type": "text",
+    "label": "Ранг 2: название",
+    "value": "Мастер",
+    "group": "Ранги и активность"
+  },
+  "rank2Text": {
+    "type": "text",
+    "label": "Ранг 2: фраза благодарности",
+    "value": "Твоё присутствие придаёт чату силу.",
+    "group": "Ранги и активность"
+  },
+  "rank2Enabled": {
+    "type": "checkbox",
+    "label": "Включить ранг 2",
+    "value": true,
+    "group": "Ранги и активность"
+  },
+  "rank2Minutes": {
+    "type": "number",
+    "label": "Ранг 2: минут с первого сообщения (больше предыдущего)",
+    "value": 120,
+    "group": "Ранги и активность",
+    "min": 1,
+    "max": 10080,
+    "step": 1
+  },
+  "rank3Name": {
+    "type": "text",
+    "label": "Ранг 3: название",
+    "value": "Небожитель",
+    "group": "Ранги и активность"
+  },
+  "rank3Text": {
+    "type": "text",
+    "label": "Ранг 3: фраза благодарности",
+    "value": "Твоё имя вписано в легенды нашего чата.",
+    "group": "Ранги и активность"
+  },
+  "rank3Enabled": {
+    "type": "checkbox",
+    "label": "Включить ранг 3",
+    "value": true,
+    "group": "Ранги и активность"
+  },
+  "rank3Minutes": {
+    "type": "number",
+    "label": "Ранг 3: минут с первого сообщения (больше предыдущего)",
+    "value": 180,
+    "group": "Ранги и активность",
+    "min": 1,
+    "max": 10080,
+    "step": 1
+  },
+  "testRank": {
+    "type": "dropdown",
+    "label": "Ранг для тестовой анимации",
+    "value": 1,
+    "group": "Ранги и активность",
+    "options": {
+      "1": "Адепт — первый",
+      "2": "Мастер — второй",
+      "3": "Небожитель — третий"
+    }
+  },
+  "rank1Enabled": {
+    "type": "checkbox",
+    "label": "Включить ранг 1",
+    "value": true,
+    "group": "Ранги и активность"
+  },
+  "testRank1": {
+    "type": "button",
+    "label": "Показать оформление: Адепт",
+    "value": "rank1",
+    "group": "Тестирование"
+  },
+  "testRank2": {
+    "type": "button",
+    "label": "Показать оформление: Мастер",
+    "value": "rank2",
+    "group": "Тестирование"
+  },
+  "testRank3": {
+    "type": "button",
+    "label": "Показать оформление: Небожитель",
+    "value": "rank3",
+    "group": "Тестирование"
+  },
+  "pinPreview": {
+    "type": "button",
+    "label": "Закрепить плашку для настройки",
+    "value": "pinPreview",
+    "group": "Тестирование"
+  },
+  "hidePreview": {
+    "type": "button",
+    "label": "Скрыть закреплённую плашку",
+    "value": "hidePreview",
+    "group": "Тестирование"
+  },
+  "previewPinned": {
+    "type": "checkbox",
+    "label": "Держать плашку видимой после сохранения (режим настройки)",
+    "value": false,
+    "group": "Тестирование"
+  },
+  "jitterMinutes": {
+    "type": "number",
+    "label": "Случайный разброс порогов ± минут (0 — выключен)",
+    "value": 5,
+    "min": 0,
+    "max": 60,
+    "step": 1,
+    "group": "Ранги и активность"
+  }
+}
