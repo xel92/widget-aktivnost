@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PNGTuber Duck — панель OBS</title>
+<link rel="stylesheet" href="dock.css?v=589">
+</head>
+<body>
+<main>
+  <header><div><p class="eyebrow">OBS CUSTOM DOCK</p><h1>PNGTuber <span>Duck</span></h1><p class="sub">Управление моделью · v5.8.7</p></div><div class="duck-icon" aria-hidden="true">🦆</div></header>
+  <div class="status-grid">
+    <div class="state" id="obs-state"><span class="dot"></span><span>OBS: соединение...</span></div>
+    <div class="state" id="avatar-state"><span class="dot"></span><span>Модель: ожидаю</span></div>
+  </div>
+  <div class="connection-help">
+    <div class="connection-help-top"><strong>Связь с моделью</strong><button id="diagnose" type="button" class="btn">Проверить связь</button></div>
+    <p id="connection-detail">Проверяю, отвечает ли источник «Браузер»…</p>
+    <p class="hint-mini">При статусе «Модель: ожидаю» проверь, что в OBS загружены <b>overlay.html</b> и <b>dock.html</b> версии 5.8.7. Сообщения WebSocket теперь распознаются в правильном формате.</p>
+  </div>
+  <div class="preview-card">
+    <div class="preview"><canvas id="preview" width="256" height="256" aria-label="Предпросмотр модели"></canvas></div>
+    <div class="preview-info">
+      <p class="caption">СОСТОЯНИЕ</p><strong id="live-state">Покой</strong>
+      <p class="caption" style="margin-top:15px">МИКРОФОН</p><strong class="miclevel" id="db-reading">−∞ дБFS</strong>
+      <div class="meter"><div class="meter-fill" id="meter-fill"></div><div class="meter-line" id="meter-line"></div></div>
+      <p id="apply-status" class="small">Параметры применяются сразу</p>
+    </div>
+  </div>
+  <section>
+    <label for="skin">Образ</label>
+    <select id="skin" class="mic-button"></select>
+    <div class="buttons">
+      <button id="humanSleeping" class="btn sleep-toggle" type="button" aria-pressed="false">Сон аватара</button>
+      <button id="duckSleeping" class="btn sleep-toggle" type="button" aria-pressed="false">Сон утки</button>
+    </div>
+    <label class="toggle"><input id="showHuman" type="checkbox" checked>Показывать аватара</label>
+    <label class="toggle"><input id="showDuck" type="checkbox" checked>Показывать утку</label>
+  </section>
+  <details id="connection" class="connection"><summary><span>Подключение к OBS</span><span class="chevron">⌄</span></summary>
+    <div class="grid two">
+      <label>Адрес<input id="host" value="127.0.0.1" type="text" spellcheck="false"></label>
+      <label>Порт<input id="port" value="4455" type="number" min="1" max="65535"></label>
+    </div>
+    <label>Пароль OBS WebSocket<input id="password" type="password" autocomplete="off" placeholder="Из настроек WebSocket OBS"></label>
+    <button id="connect" class="btn wide" type="button">Подключить / обновить микрофоны</button>
+    <p class="help">Пароль хранится только в этой локальной панели. Для источника <code>overlay.html</code> пароль при необходимости вводится один раз через <code>S</code>.</p>
+  </details>
+
+  <section>
+    <div class="section-title"><h2>Микрофон</h2><span class="hint-mini">Только входной звук</span></div>
+    <div class="mic-picker">
+      <div class="mic-row">
+        <button type="button" id="mic-toggle" aria-haspopup="listbox" aria-controls="mic-list" aria-expanded="false" class="mic-button"><span id="mic-label">Автовыбор Mic/Aux</span><span>⌄</span></button>
+        <button id="mic-mute" class="btn mic-mute" type="button" aria-label="Звук микрофона OBS" aria-pressed="false" disabled>Микрофон</button>
+      </div>
+      <div id="mic-list" class="mic-list" role="listbox" hidden></div>
+    </div>
+    <p class="note">Устройствам «Звук рабочего стола», музыке и игре доступ закрыт.</p>
+  </section>
+
+  <section>
+    <div class="section-title"><h2>Речь и гнев</h2><span class="hint-mini">дБFS</span></div>
+    <div class="grid three">
+      <label>Открыть рот<input type="number" id="openDb" min="-80" max="0" value="-42"></label>
+      <label>Закрыть<input type="number" id="closeDb" min="-90" max="0" value="-50"></label>
+      <label>Крик<input type="number" id="rageDb" min="-35" max="0" value="-18"></label>
+    </div>
+    <div class="grid two">
+      <label>Задержка рта, мс<input type="number" id="holdMs" min="50" max="1200" value="140"></label>
+      <label>Гнев после крика, мс<input type="number" id="rageHoldMs" min="100" max="4000" value="850"></label>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title"><h2>Движение модели</h2></div>
+    <label class="toggle"><input id="shakeEnabled" type="checkbox" checked><span>Покачивание при речи</span></label>
+    <label class="range-label"><div class="label-line"><span>Сила движения</span><output id="shakePx-output">0,5 px</output></div><input id="shakePx" type="range" min="0" max="3" step="0.1" value="0.5"></label>
+    <label class="range-label"><div class="label-line"><span>Скорость движения</span><output id="shakeHz-output">0,8 Гц</output></div><input id="shakeHz" type="range" min="0.2" max="3" step="0.1" value="0.8"></label>
+    <label class="toggle"><input id="glowEnabled" type="checkbox" checked><span>Красный неон при крике</span></label>
+    <label class="range-label"><div class="label-line"><span>Яркость свечения</span><output id="glowStrength-output">60%</output></div><input id="glowStrength" type="range" min="0" max="100" step="5" value="60"></label>
+  </section>
+
+  <section>
+    <div class="section-title"><h2>Утка</h2><span class="hint-mini">Отдельный слой</span></div>
+    <label>Интервал показа сытости, сек.
+      <input id="duckSatietyInterval" type="number" min="0" max="3600" step="1" value="180">
+    </label>
+    <p class="help">0 отключает автоматический показ.</p>
+    <label class="toggle"><input id="duckBlinkEnabled" type="checkbox" checked><span>Независимое моргание</span></label>
+    <label class="toggle"><input id="duckFlapEnabled" type="checkbox" checked><span>Шевеление крыльев</span></label>
+    <label class="toggle"><input id="duckRageEnabled" type="checkbox" checked><span>Крик вместе с человеком</span></label>
+    <label class="toggle"><input id="duckVoiceEnabled" type="checkbox" checked><span>Озвучка утки</span></label>
+    <label class="range-label"><div class="label-line"><span>Громкость кряканья</span><output id="duckVoiceVolume-output">72%</output></div><input id="duckVoiceVolume" type="range" min="0" max="100" step="1" value="72"></label>
+    <label class="toggle"><input id="duckShoutLinesEnabled" type="checkbox" checked><span>Аниме-полоски крика</span></label>
+    <label class="range-label"><div class="label-line"><span>Размер полосок</span><output id="duckShoutLineSize-output">1,0×</output></div><input id="duckShoutLineSize" type="range" min="0.5" max="1.8" step="0.1" value="1.0"></label>
+    <label class="range-label"><div class="label-line"><span>Тряска при кряке</span><output id="duckQuackShakePct-output">30%</output></div><input id="duckQuackShakePct" type="range" min="0" max="100" step="5" value="30"></label>
+    <label class="range-label"><div class="label-line"><span>Взмахи при кряке</span><output id="duckQuackFlapHz-output">2 Гц</output></div><input id="duckQuackFlapHz" type="range" min="0" max="6" step="0.25" value="2"></label>
+    <label class="range-label"><div class="label-line"><span>Размах покачивания</span><output id="duckBobPx-output">2,0 px</output></div><input id="duckBobPx" type="range" min="0" max="12" step="0.5" value="2"></label>
+    <label class="range-label"><div class="label-line"><span>Скорость покачивания</span><output id="duckBobHz-output">0,9 Гц</output></div><input id="duckBobHz" type="range" min="0.2" max="3" step="0.1" value="0.9"></label>
+    <label class="range-label"><div class="label-line"><span>Частота крыльев</span><output id="duckFlapHz-output">1,2 Гц</output></div><input id="duckFlapHz" type="range" min="0.3" max="4" step="0.1" value="1.2"></label>
+  </section>
+
+  <section>
+    <div class="section-title"><h2>Утиная сводка</h2></div>
+    <label class="range-label">
+      <div class="label-line"><span>Громкость появления плашки</span><output id="stats-volume-value">—</output></div>
+      <input id="stats-volume" type="range" min="0" max="100" step="1" disabled>
+    </label>
+  </section>
+
+  <section>
+    <div class="section-title"><h2>Проверка эффектов</h2></div>
+    <label class="toggle"><input id="debug" type="checkbox"><span>Показывать отладку в сцене</span></label>
+    <div class="buttons"><button type="button" data-test="talk" class="btn">Речь</button><button type="button" data-test="blink" class="btn">Моргание</button><button type="button" data-test="duck" class="btn">Утка</button><button type="button" data-test="rage" class="btn danger">Крик</button><button type="button" data-test="pinch" class="btn">Щипок</button></div>
+  </section>
+  <div class="footer"><span>Изменения сохраняются автоматически</span><button type="button" id="reset" class="plain">Сбросить</button></div>
+  <p class="error" id="error" aria-live="polite"></p>
+</main>
+<script src="/duck-storage.js"></script>
+<script src="skins.js?v=26"></script>
+<script src="dock.js?v=606"></script>
+</body>
+</html>

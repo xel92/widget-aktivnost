@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Утиная сводка</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;color:#141112;font-family:"Segoe UI",Tahoma,sans-serif}
+.card{
+  --ink:#151214;--paper:#fcf0dc;--red:#a50714;
+  position:fixed;right:2.2vw;bottom:4.2vh;isolation:isolate;
+  width:min(830px,64vw);padding:6px;
+  background:var(--ink);clip-path:polygon(0 0,94% 0,100% 21%,100% 100%,5% 100%,0 80%);
+  display:grid;grid-template-columns:25% minmax(0,1fr);min-height:clamp(122px,12.4vw,220px);
+  opacity:0;transform-origin:right bottom;transform:translateX(calc(100% + 5vw)) scale(.9);
+  transition:transform .22s cubic-bezier(.16,1,.3,1),opacity .17s ease
+}
+.card.shown{transform:translateX(0) scale(.9);opacity:1}
+.portrait,.panel{
+  position:relative;isolation:isolate;
+  background-color:var(--paper);
+  background-image:radial-gradient(#38172c24 .5px,transparent .8px),radial-gradient(#71482217 .55px,transparent .9px),linear-gradient(112deg,#fff8e8,#f8ecd6);
+  background-size:5px 7px,7px 5px,100% 100%
+}
+.portrait{
+  display:grid;align-items:center;justify-items:center;padding:18px 26px 18px 12px;margin-right:-12%;
+  clip-path:polygon(0 0,100% 0,84% 100%,18% 100%,0 81%);overflow:hidden;
+}
+.brush{
+  --torn:polygon(0 78%,6% 56%,2% 68%,16% 29%,12% 52%,28% 12%,23% 33%,40% 9%,34% 24%,58% 0,51% 17%,74% 8%,65% 24%,99% 9%,88% 27%,100% 26%,83% 47%,95% 39%,74% 63%,81% 46%,54% 77%,61% 61%,38% 90%,44% 76%,15% 100%,22% 82%,0 96%);
+  position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+}
+.brush::before,.brush::after{
+  content:"";position:absolute;
+  background:repeating-linear-gradient(175deg,var(--ink) 0 2px,#2b2026bd 2.5px 3px,var(--ink) 4px 6px);
+  clip-path:var(--torn);
+}
+.portrait .brush:not(.ink){
+  background:radial-gradient(var(--ink) 1px,transparent 1.6px) 0 0/5px 5px;
+  mask-image:radial-gradient(ellipse 55% 32% at 0 0,black,transparent),radial-gradient(ellipse 58% 33% at 100% 100%,black,transparent);
+}
+.portrait .brush:not(.ink)::before,.portrait .brush:not(.ink)::after{display:none}
+.portrait > .ink::before,.portrait > .ink::after{width:88%;height:15%;left:1%}
+.portrait > .ink::before{top:7%;transform:rotate(-12deg)}
+.portrait > .ink::after{bottom:6%;transform:rotate(-11deg) scaleX(-1);left:5%}
+.panel .brush::before,.panel .brush::after{width:102%;height:11%;left:0}
+.panel .brush::before{top:-4%;transform:rotate(-1deg) scaleY(-1)}
+.panel .brush::after{bottom:-4%;transform:rotate(-1deg)}
+.badge{
+  display:grid;place-items:center;width:min(100%,clamp(56px,9.3vw,145px));aspect-ratio:1;margin-right:9%;
+  position:relative;border:4px solid var(--ink);border-radius:50%;
+  color:var(--ink);background:#f6e9d3;font-size:35px;font-weight:800;
+}
+.badge-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.panel{
+  display:grid;align-content:center;gap:clamp(4px,.5vw,9px);
+  padding:clamp(14px,1.55vw,27px) 4.5% clamp(15px,1.6vw,29px) 10%;
+  margin-left:-6%;clip-path:polygon(7% 0,92.5% 0,100% 20%,100% 100%,0 100%)
+}
+.panel::before{
+  content:"";position:absolute;inset:2px;z-index:-1;
+  background:var(--ink);opacity:.95;
+  clip-path:polygon(8% 0,92% 0,100% 20%,92% 2.7%,72% 2.5%,52% 5%,57% 2.8%,28% 3.3%,9% 5%,0 98.5%,31% 94%,25% 97%,58% 97%,69% 94%,65% 97%,100% 98.4%,100% 100%,0 100%)
+}
+.panel::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(var(--ink) 1px,transparent 1.5px) 0 0/5px 5px;
+  mask-image:radial-gradient(ellipse 16% 36% at 100% 100%,black,transparent),radial-gradient(ellipse 15% 25% at 100% 0,black,transparent)
+}
+.name{color:#203b64;font-size:clamp(25px,2.65vw,44px);font-weight:800;line-height:1.04;overflow-wrap:anywhere}
+.stat{font-size:clamp(30px,3.45vw,54px);font-weight:900;line-height:1.05;letter-spacing:-.026em;overflow-wrap:anywhere}
+.value{color:var(--red);white-space:nowrap;font-variant-numeric:tabular-nums}
+.detail{font-size:clamp(18px,1.65vw,29px);font-weight:700;line-height:1.12;overflow-wrap:anywhere}
+.detail:empty,.value:empty{display:none}
+.card.fallback .stat{font-size:clamp(24px,2.65vw,42px)}
+</style>
+<section class="card" id="card">
+  <div class="portrait" aria-hidden="true"><span class="brush"></span><span class="brush ink"></span><div class="badge" id="badge">✦</div></div>
+  <div class="panel"><span class="brush" aria-hidden="true"></span>
+    <div class="name" id="name"></div>
+    <div class="stat"><span id="title"></span><strong class="value" id="value"></strong></div>
+    <div class="detail" id="detail"></div>
+  </div>
+</section>
+<script>
+const el = id => document.getElementById(id);
+const card = el('card');
+const glyphs = {messages:'◈',emoji:'☺',presence:'◷',welcome:'✦'};
+function showBadge(kind, url){
+  const badge = el('badge');
+  badge.textContent = glyphs[kind] || '\u2726';
+  if(typeof url !== 'string' || !url.startsWith('https://')) return;
+  const photo = new Image();
+  photo.className = 'badge-photo';
+  photo.alt = '';
+  photo.onload = () => {
+    if(last === order) badge.replaceChildren(photo);
+  };
+  const order = last;
+  photo.src = url;
+}
+let last = '', hide, audioCtx;
+const volumeKey = 'duck-stats-desktop-volume';
+let desktopVolume = 1;
+try{
+  const saved = localStorage.getItem(volumeKey);
+  if(saved !== null && Number.isFinite(Number(saved))) desktopVolume = Math.max(0,Math.min(1,Number(saved)));
+}catch{}
+window.addEventListener('duck-stats-volume',event=>{
+  const value = event.detail?.value;
+  if(!Number.isFinite(value)) return;
+  desktopVolume = Math.max(0,Math.min(1,value));
+  try{localStorage.setItem(volumeKey,String(desktopVolume));}catch{}
+});
+function chime(){
+  if(desktopVolume<=0) return;
+  try{
+    audioCtx ||= new AudioContext();
+    const play = () => {
+      const start = audioCtx.currentTime;
+      const volume = audioCtx.createGain();
+      volume.gain.value = desktopVolume*.68;
+      volume.connect(audioCtx.destination);
+      for(const [frequency,peak,decay] of [[984,.22,.195],[1493,.10,.145],[2377,.037,.065]]){
+        const tone = audioCtx.createOscillator();
+        const envelope = audioCtx.createGain();
+        tone.frequency.value = frequency;
+        envelope.gain.setValueAtTime(.001,start);
+        envelope.gain.exponentialRampToValueAtTime(peak,start+.005);
+        envelope.gain.exponentialRampToValueAtTime(.001,start+decay);
+        tone.connect(envelope).connect(volume);
+        tone.start(start);
+        tone.stop(start+decay+.005);
+        if(frequency===984) tone.onended = ()=>volume.disconnect();
+      }
+    };
+    if(audioCtx.state === 'running') play();
+    else audioCtx.resume().then(play).catch(()=>{});
+  }catch{}
+}
+
+window.viewerStatsReceive = data => {
+  if(!data || typeof data.id !== 'string' || data.id === last || Math.abs(Date.now()-data.at)>9000) return;
+  last = data.id;
+  const kind = data.kind;
+  card.classList.toggle('fallback',kind==='welcome');
+  showBadge(kind, data.avatarUrl);
+  el('name').textContent = data.name || '';
+  const welcome = kind === 'welcome';
+  const title = kind === 'feeding' ? 'Покормил утку' : data.title || '';
+  let unit = data.unit || '';
+  if(kind === 'feeding'){
+    const count = Number(data.metric);
+    unit = count % 10 >= 2 && count % 10 <= 4 && !(count % 100 >= 12 && count % 100 <= 14) ? 'раза' : 'раз';
+  }
+  const metric = String(data.metric ?? '');
+  el('title').textContent = welcome ? data.detail || data.title || '' : title;
+  el('value').textContent = !welcome && metric ? ' ' + metric + (unit ? '\u00a0' + unit : '') : '';
+  el('detail').textContent = welcome || kind === 'feeding' ? '' : data.detail || '';
+  clearTimeout(hide);
+  card.classList.add('shown');
+  if(data.sound !== false) chime();
+  hide = setTimeout(()=>card.classList.remove('shown'),10000);
+};
+function poll(){
+  const script = document.createElement('script');
+  script.src = 'viewer-stats-data.js?v='+Date.now();
+  script.onload = script.onerror = () => { script.remove();setTimeout(poll,650); };
+  document.head.append(script);
+}
+poll();
+</script>
+</html>

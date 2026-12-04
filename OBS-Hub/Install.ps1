@@ -38,7 +38,7 @@ try {
     }
     @{obs=$obs;streamerBot=$bot;timer=$timer} | ConvertTo-Json | Set-Content 'data\launcher.json' -Encoding UTF8
     $duck='C:\Users\jojo\Desktop\PNGTuber_Duck_OBS_V5_8_6_AUTH_FIX\dock.html'
-    if(-not(Test-Path -LiteralPath $duck)){
+    if(-not(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'panels\pngtuber-duck\dock.html')) -and -not(Test-Path -LiteralPath $duck)){
         if([Windows.Forms.MessageBox]::Show('Locate PNGTuber Duck dock.html?','PNGTuber Duck','YesNo') -eq 'Yes'){$duck=Choose-File 'Select Duck dock.html' 'HTML|dock.html' ''}
     }
     $duckTarget=Join-Path $PSScriptRoot 'panels\pngtuber-duck'

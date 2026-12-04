@@ -1,0 +1,1635 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PNGTuber Duck v5.8.7 — OBS two-layer + dock</title>
+<style>
+  :root{
+    --panel-bg: rgba(17,24,39,.94);
+    --panel-line: rgba(255,255,255,.08);
+    --text:#ecf5ff;
+    --muted:#9fb5c9;
+    --accent:#74c0ff;
+    --accent-2:#ff7272;
+    --btn:#21334a;
+    --btn2:#162433;
+    --field:#0f1724;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;width:100%;height:100%;background:transparent;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--text)}
+  #stage{position:fixed;inset:0;display:grid;place-items:center}
+  canvas{width:min(100vw,100vh);height:min(100vw,100vh);image-rendering:auto;background:transparent}
+  .panel{position:fixed;top:18px;right:18px;width:min(440px,calc(100vw - 36px));max-height:calc(100vh - 36px);overflow:auto;padding:16px;border-radius:18px;background:var(--panel-bg);backdrop-filter: blur(14px);border:1px solid var(--panel-line);box-shadow:0 16px 48px rgba(0,0,0,.36)}
+  .panel.hidden,.status.hidden{display:none}
+  h1{font-size:20px;line-height:1.25;margin:0 0 8px}
+  h2{font-size:15px;margin:16px 0 8px;color:#d8e9ff}
+  p,.hint{margin:0 0 10px;color:var(--muted);font-size:13px;line-height:1.4}
+  form{display:grid;gap:12px}
+  .grid2,.grid3{display:grid;gap:10px}
+  .grid2{grid-template-columns:1fr 1fr}
+  .grid3{grid-template-columns:repeat(3,1fr)}
+  label{display:grid;gap:6px;font-size:13px;color:#dbeafe}
+  input,select,button{font:inherit}
+  input[type="number"],input[type="password"],input[type="text"],select{width:100%;padding:10px 11px;border-radius:10px;border:1px solid var(--panel-line);background:var(--field);color:var(--text);outline:none}
+  input[type="range"]{width:100%}
+  .check{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--panel-line);border-radius:12px;background:rgba(255,255,255,.02)}
+  .check input{margin:0}
+  .buttons{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  button{padding:11px 12px;border-radius:11px;border:1px solid var(--panel-line);background:var(--btn);color:#eff6ff;cursor:pointer}
+  button.secondary{background:var(--btn2)}
+  button:hover{filter:brightness(1.08)}
+  .inline{display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .value{color:#b9d7ff;font-size:12px;white-space:nowrap}
+  .status{position:fixed;left:16px;bottom:16px;min-width:260px;max-width:min(520px,calc(100vw - 32px));background:rgba(12,19,28,.85);border:1px solid var(--panel-line);border-radius:14px;padding:10px 12px;backdrop-filter: blur(12px);font-size:13px;line-height:1.4;color:#e5efff}
+  .meter{height:14px;border-radius:999px;overflow:hidden;background:#101825;border:1px solid rgba(255,255,255,.07);position:relative}
+  .meter > .fill{height:100%;width:0%;background:linear-gradient(90deg,#4ade80,#facc15,#fb7185);transition:width .08s linear}
+  .meter > .mark{position:absolute;top:-1px;bottom:-1px;width:2px;background:#e11d48;opacity:.9}
+  .log{max-height:140px;overflow:auto;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--panel-line);font:12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;color:#d5e8ff}
+  kbd{padding:2px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.15);background:#0d1522;color:#fff}
+  .mic-picker{position:relative;min-width:0}
+  .mic-trigger{width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--field)}
+  .mic-menu{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:20;max-height:220px;overflow:auto;padding:5px;border-radius:12px;background:#17263b;border:1px solid #60738c;box-shadow:0 12px 25px rgba(0,0,0,.55)}
+  .mic-menu[hidden]{display:none}
+  .mic-option{display:block;width:100%;padding:9px;text-align:left;background:transparent;border:0;white-space:normal;word-break:break-word;color:#f4f8ff}
+  .mic-option[aria-selected="true"]{background:#304b68}
+  .mic-option:hover,.mic-option:focus{background:#365775}
+  .small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="avatar" width="512" height="512"></canvas></div>
+<section id="panel" class="panel hidden" aria-label="Настройки PNGTuber">
+  <h1>PNGTuber Duck v5.8.7</h1>
+  <p>Два отдельных слоя: <b>human.png</b> и <b>duck.png</b>. Панель открывается клавишей <kbd>S</kbd>.</p>
+  <p id="source-connection" class="small" role="status" style="color:#facc15; background:rgba(255,255,255,.05); border-radius:9px; padding:9px">WebSocket модели: ожидаю подключение к OBS…</p>
+  <form id="settingsForm">
+    <label>Образ <select id="skin"></select></label>
+    <label><input id="showHuman" type="checkbox" checked> Показывать аватара</label>
+    <label><input id="showDuck" type="checkbox" checked> Показывать утку</label>
+    <h2>OBS WebSocket</h2>
+    <div class="grid2">
+      <label>Хост<input id="host" type="text" value="127.0.0.1"></label>
+      <label>Порт<input id="port" type="number" min="1" max="65535" value="4455"></label>
+    </div>
+    <label>Пароль<input id="password" type="password" value=""></label>
+    <div class="grid2">
+      <label>Микрофон OBS
+        <div class="mic-picker">
+          <select id="micSelect" hidden><option value="auto">Автовыбор / сначала подключиться</option></select>
+          <button id="micToggle" class="mic-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="micMenu">Автовыбор Mic/Aux ▾</button>
+          <div id="micMenu" class="mic-menu" role="listbox" hidden></div>
+        </div>
+      </label>
+      <div style="display:grid;align-content:end"><button id="refreshBtn" class="secondary" type="button">Подключить / обновить</button></div>
+    </div>
+
+    <h2>Пороги голоса</h2>
+    <div class="grid3">
+      <label>Открыть рот, дБ<input id="openDb" type="number" value="-42"></label>
+      <label>Закрыть рот, дБ<input id="closeDb" type="number" value="-50"></label>
+      <label>Гнев, дБ<input id="rageDb" type="number" value="-18"></label>
+    </div>
+    <div class="grid2">
+      <label>Задержка речи, мс<input id="holdMs" type="number" value="140" min="50" max="1200"></label>
+      <label>Удержание гнева, мс<input id="rageHoldMs" type="number" value="850" min="100" max="4000"></label>
+    </div>
+
+    <h2>Общая анимация</h2>
+    <label class="check"><input id="shakeEnabled" type="checkbox" checked> Медленная тряска при речи</label>
+    <label>
+      <div class="inline"><span>Сила тряски</span><span class="value" id="shakePxVal"></span></div>
+      <input id="shakePx" type="range" min="0" max="3" step="0.1" value="0.5">
+    </label>
+    <label>
+      <div class="inline"><span>Скорость тряски</span><span class="value" id="shakeHzVal"></span></div>
+      <input id="shakeHz" type="range" min="0.2" max="3" step="0.1" value="0.8">
+    </label>
+    <label class="check"><input id="glowEnabled" type="checkbox" checked> Красное свечение в гневе</label>
+    <label>
+      <div class="inline"><span>Сила свечения</span><span class="value" id="glowVal"></span></div>
+      <input id="glowStrength" type="range" min="0" max="100" step="5" value="60">
+    </label>
+
+    <h2>Анимация утки</h2>
+    <label class="check"><input id="duckBlinkEnabled" type="checkbox" checked> Независимое моргание утки</label>
+    <label class="check"><input id="duckFlapEnabled" type="checkbox" checked> Независимое шевеление крыльев утки</label>
+    <label class="check"><input id="duckRageEnabled" type="checkbox" checked> В гневе утка тоже кричит</label>
+    <label class="check"><input id="duckVoiceEnabled" type="checkbox" checked> Озвучка утки</label>
+    <label class="check"><input id="duckShoutLinesEnabled" type="checkbox" checked> Аниме-полоски крика возле клюва утки</label>
+    <label>
+      <div class="inline"><span>Размер полосок крика</span><span class="value" id="duckShoutLineSizeVal"></span></div>
+      <input id="duckShoutLineSize" type="range" min="0.5" max="1.8" step="0.1" value="1.0">
+    </label>
+    <label>
+      <div class="inline"><span>Тряска при кряке</span><span class="value" id="duckQuackShakePctVal"></span></div>
+      <input id="duckQuackShakePct" type="range" min="0" max="100" step="5" value="30">
+      <div class="inline"><span>Взмахи при кряке</span><span class="value" id="duckQuackFlapHzVal"></span></div>
+      <input id="duckQuackFlapHz" type="range" min="0" max="6" step="0.25" value="2">
+      <div class="inline"><span>Амплитуда движения утки</span><span class="value" id="duckBobPxVal"></span></div>
+      <input id="duckBobPx" type="range" min="0" max="12" step="0.5" value="2.0">
+    </label>
+    <label>
+      <div class="inline"><span>Скорость движения утки</span><span class="value" id="duckBobHzVal"></span></div>
+      <input id="duckBobHz" type="range" min="0.2" max="3" step="0.1" value="0.9">
+    </label>
+    <label>
+      <div class="inline"><span>Частота взмахов утки</span><span class="value" id="duckFlapHzVal"></span></div>
+      <input id="duckFlapHz" type="range" min="0.3" max="4" step="0.1" value="1.2">
+    </label>
+
+    <h2>Отладка и тесты</h2>
+    <label class="check"><input id="debug" type="checkbox"> Показывать отладочную строку</label>
+    <div class="meter"><div id="meterFill" class="fill"></div><div id="meterMark" class="mark"></div></div>
+    <div class="small" id="meterText">нет сигнала</div>
+    <div class="buttons">
+      <button id="testTalk" type="button">Тест речи</button>
+      <button id="testBlink" type="button">Тест моргания</button>
+      <button id="testDuck" type="button">Тест утки</button>
+      <button id="testRage" type="button">Тест крика</button>
+      <button id="saveBtn" type="submit">Сохранить</button>
+      <button id="resetBtn" class="secondary" type="button">Сброс</button>
+    </div>
+    <div class="small">В проекте кадры не смещаются: оба листа имеют одинаковую сетку 3×2 и рисуются из одних и тех же координат.</div>
+    <div id="log" class="log">Готово.</div>
+  </form>
+</section>
+<section id="status" class="status hidden"></section>
+<script src="/duck-storage.js"></script>
+<script src="skins.js?v=26"></script>
+<script>
+(async () => {
+  await window.DuckReady;
+  const CFG_KEY = 'pngtuber_duck_v581_cfg';
+  const DEMO = new URLSearchParams(location.search).get('demo') === '1';
+  const sourceConnectionEl=document.getElementById('source-connection');
+  function sourceConnection(state, message){
+    if(!sourceConnectionEl)return;
+    sourceConnectionEl.textContent='WebSocket модели: '+message;
+    sourceConnectionEl.style.color=state==='ok'?'#91ecc0':state==='error'?'#ff9696':'#facc15';
+  }
+  const BRIDGE_CHANNEL = 'pngtuber-duck-control-v583';
+  const BRIDGE_KEYS = ['duckVoiceVolume','micName','skin','showHuman','showDuck','humanSleeping','duckSleeping','duckSatietyInterval','openDb','closeDb','rageDb','holdMs','rageHoldMs','shakeEnabled','shakePx','shakeHz','glowEnabled','glowStrength','duckBlinkEnabled','duckFlapEnabled','duckRageEnabled','duckVoiceEnabled','duckShoutLinesEnabled','duckShoutLineSize','duckQuackShakePct','duckQuackFlapHz','duckBobPx','duckBobHz','duckFlapHz','debug'];
+  let lastBridgeStateAt = 0;
+  let lastBridgeBlink = '';
+  const canvas = document.getElementById('avatar');
+  const ctx = canvas.getContext('2d');
+  const panel = document.getElementById('panel');
+  const statusBox = document.getElementById('status');
+  const logBox = document.getElementById('log');
+  const meterFill = document.getElementById('meterFill');
+  const meterMark = document.getElementById('meterMark');
+  const meterText = document.getElementById('meterText');
+  const micSelect = document.getElementById('micSelect');
+  const micToggle = document.getElementById('micToggle');
+  const micMenu = document.getElementById('micMenu');
+
+  const els = {};
+  ['host','port','password','skin','showHuman','showDuck','openDb','closeDb','rageDb','holdMs','rageHoldMs','shakeEnabled','shakePx','shakeHz','glowEnabled','glowStrength','duckBlinkEnabled','duckFlapEnabled','duckRageEnabled','duckVoiceEnabled','duckShoutLinesEnabled','duckShoutLineSize','duckQuackShakePct','duckQuackFlapHz','duckBobPx','duckBobHz','duckFlapHz','debug'].forEach(id => els[id] = document.getElementById(id));
+  DuckSkins.populate(els.skin);
+  const valueEls = {
+    shakePx: document.getElementById('shakePxVal'),
+    shakeHz: document.getElementById('shakeHzVal'),
+    glowStrength: document.getElementById('glowVal'),
+    duckQuackShakePct: document.getElementById('duckQuackShakePctVal'),
+    duckQuackFlapHz: document.getElementById('duckQuackFlapHzVal'),
+    duckBobPx: document.getElementById('duckBobPxVal'),
+    duckBobHz: document.getElementById('duckBobHzVal'),
+    duckFlapHz: document.getElementById('duckFlapHzVal'),
+    duckShoutLineSize: document.getElementById('duckShoutLineSizeVal')
+  };
+
+  const defaults = {
+    host:'127.0.0.1', port:4455, password:'', micName:'auto', skin:'classic',  showHuman:true, showDuck:true, humanSleeping:false,duckSleeping:false,duckSatietyInterval:180,
+    openDb:-42, closeDb:-50, rageDb:-18, holdMs:140, rageHoldMs:850,
+    shakeEnabled:true, shakePx:0.5, shakeHz:0.8,
+    glowEnabled:true, glowStrength:60,
+    duckBlinkEnabled:true, duckFlapEnabled:true, duckRageEnabled:true, duckVoiceEnabled:true, duckVoiceVolume:72,
+    duckShoutLinesEnabled:true, duckShoutLineSize:1.0,
+    duckQuackShakePct:30, duckQuackFlapHz:2, duckBobPx:2.0, duckBobHz:0.9, duckFlapHz:1.2,
+    debug:false
+  };
+
+  let cfg = loadCfg();
+  if(!DuckSkins.valid(cfg.skin)) cfg.skin = 'classic';
+  function loadCfg(){
+    try{const {sleeping,...saved}=JSON.parse(localStorage.getItem(CFG_KEY)||'{}');return {...defaults,humanSleeping:sleeping===true,duckSleeping:sleeping===true,...saved}}catch(e){return {...defaults}}
+  }
+  function saveCfg(){
+    try{ localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }
+    catch(e){ console.warn('Локальное сохранение недоступно:', e.message); }
+  }
+  function syncUI(){
+    for(const [k,v] of Object.entries(cfg)){
+      if(k === 'micName') continue;
+      if(!(k in els)) continue;
+      if(typeof v === 'boolean') els[k].checked = v;
+      else els[k].value = v;
+    }
+    updateValueLabels();
+  }
+  function pullFromUI(){
+    for(const [k,el] of Object.entries(els)){
+      cfg[k] = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range' ? Number(el.value) : el.value);
+    }
+    cfg.micName = micSelect.value || 'auto';
+    saveCfg();
+  }
+  function updateValueLabels(){
+    valueEls.shakePx.textContent = Number(els.shakePx.value).toFixed(1) + ' px';
+    valueEls.shakeHz.textContent = Number(els.shakeHz.value).toFixed(1) + ' Гц';
+    valueEls.glowStrength.textContent = Math.round(Number(els.glowStrength.value)) + '%';
+    valueEls.duckQuackShakePct.textContent = Math.round(Number(els.duckQuackShakePct.value)) + '%';
+    valueEls.duckQuackFlapHz.textContent = Number(els.duckQuackFlapHz.value).toLocaleString('ru-RU') + ' Гц';
+    valueEls.duckBobPx.textContent = Number(els.duckBobPx.value).toFixed(1) + ' px';
+    valueEls.duckBobHz.textContent = Number(els.duckBobHz.value).toFixed(1) + ' Гц';
+    valueEls.duckFlapHz.textContent = Number(els.duckFlapHz.value).toFixed(1) + ' Гц';
+    valueEls.duckShoutLineSize.textContent = Number(els.duckShoutLineSize.value).toFixed(1) + '×';
+    const mark = dbToPercent(Number(els.rageDb.value));
+    meterMark.style.left = mark + '%';
+  }
+  for(const key of ['skin','showHuman','showDuck']){
+    els[key].addEventListener('change', () => {
+      cfg[key] = key === 'skin' ? els[key].value : els[key].checked;
+      saveCfg();
+    });
+  }
+  Object.values(els).forEach(el => el.addEventListener('input', updateValueLabels));
+  syncUI();
+
+  function showStatus(text, persist=false){
+    // Never overlay setup/connection messages onto the live stream by default.
+    if(!DEMO && panel.classList.contains('hidden') && !cfg.debug) return;
+    statusBox.textContent = text;
+    statusBox.classList.remove('hidden');
+    if(!persist) setTimeout(() => statusBox.classList.add('hidden'), 1800);
+  }
+  function log(...parts){
+    const line = parts.join(' ');
+    logBox.textContent = '[' + new Date().toLocaleTimeString('ru-RU') + '] ' + line + '\n' + logBox.textContent;
+    console.log(line);
+  }
+
+  document.addEventListener('keydown', e => {
+    // Never use S as a shortcut while typing in the password/host/other fields.
+    const target=e.target;
+    const editing=target instanceof Element && Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
+    if(!editing && e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey && !e.altKey){
+      e.preventDefault();
+      panel.classList.toggle('hidden');
+    }
+  });
+  if(DEMO) panel.classList.remove('hidden');
+
+  const imgHuman = new Image();
+  const imgDuck = new Image();
+  imgHuman.src = 'human.png';
+  imgDuck.src = 'duck.png';
+
+  const frameMap = {
+    idle:[0,0], blink:[1,0], talk:[2,0], talkBlink:[0,1], rage:[1,1], rageBlink:[2,1]
+  };
+
+  let lastDb = -70;
+  let speakingUntil = 0;
+  let rageUntil = 0;
+  const DUCK_QUACK_MS = 5000;
+  const DUCK_FEED_GOAL = 20;
+  const DUCK_SEED_FLIGHT_MS = 950;
+  const DUCK_PECK_START_MS = DUCK_SEED_FLIGHT_MS - 80;
+  const DUCK_PECK_MS = 340;
+  const DUCK_DANCE_START_MS = 1250;
+  const DUCK_DANCE_DURATION_MS = 7800;
+  const DUCK_DANCE_END_MS = DUCK_DANCE_START_MS + DUCK_DANCE_DURATION_MS;
+  const DUCK_FEED_KEY = 'pngtuber-duck-feed-total';
+  const duckFeedQueue = [];
+  let duckFeed = null;
+  let duckFeedTotal = 0;
+  try { duckFeedTotal = Number(localStorage.getItem(DUCK_FEED_KEY)) || 0; } catch {}
+  const DUCK_EATEN_KEY = DUCK_FEED_KEY + '-eaten';
+  let duckEatenTotal = duckFeedTotal;
+  try {
+    const saved = localStorage.getItem(DUCK_EATEN_KEY);
+    if(saved !== null) duckEatenTotal = Math.max(0,Math.min(duckFeedTotal,Number(saved)||0));
+    else localStorage.setItem(DUCK_EATEN_KEY,String(duckEatenTotal));
+  } catch {}
+  const feedCount = total => (total - 1) % DUCK_FEED_GOAL + 1;
+  for(let total=duckEatenTotal+1;total<=duckFeedTotal;total++){
+    duckFeedQueue.push({count:feedCount(total),total});
+  }
+  const SATIETY_DISPLAY_MS = 5000;
+  let satietyInterval = null;
+  let nextSatietyAt = 0;
+  let satietyUntil = 0;
+  const DUCK_QUOTE_MIN_MS = 9000;
+  const DUCK_QUOTE_MAX_MS = 12000;
+
+  function duckQuoteDuration(text){
+    const extraCharacters = Math.max(0, text.length - 55);
+    return Math.min(DUCK_QUOTE_MAX_MS, DUCK_QUOTE_MIN_MS + extraCharacters * 90);
+  }
+  const DUCK_QUOTE_KEY = 'pngtuber-duck-quote-deck';
+  const DUCK_QUOTES = [
+    'Слово пацана: хлеб не трогал. Крошки не считаются.',
+    'Брат, держи удар. А если летит хлеб — лови.',
+    'Если жизнь дала лимон, обменяй его на батон.',
+    'Пацан сказал — пацан сделал. Утка сказала — все услышали.',
+    'Своих не бросаем. Даже если они гуси.',
+    'Не ищи лёгких путей. Ищи, кто кормит голубей.',
+    'Уважение не купишь. Батон за 1 балл — другое дело.',
+    'Кто рано встаёт, тот занимает тёплое плечо.',
+    'Молчи, пока не спросят. Крякай, пока не покормят.',
+    'Никогда не сдавайся. Кроме случаев, когда зовут есть.',
+    'Волк слабее льва, зато утка умеет плавать.',
+    'За базар отвечаю. За кряк — по настроению.',
+    'В тихом омуте я. Просто батон жду.',
+    'Пока ты думал, я уже сел на плечо.',
+    'Пацаны не плачут. Утки просто промокают.',
+    'Мой круг общения — те, кто делится батоном.',
+    "Делай что должен. Я вот должен сидеть на плече.",
+    "Если тебя обошли — проверь, не круг ли ты нарезаешь по пруду.",
+    "Сильный первым идёт в воду. Умный сначала проверяет глубину.",
+    "Семь раз отмерь, один раз крякни. Соседи всё равно услышат.",
+    "Человек строит планы. Утка строит маршрут до кормушки.",
+    "Кто подставил плечо, тот теперь мой транспорт.",
+    "Каждый сам кузнец своего счастья. Мне хватит кормушки.",
+    "Дружбу проверяют в беде. Чаще всего беда — один сухарь на двоих.",
+    "Настоящий авторитет виден издалека. Особенно когда плывёт навстречу.",
+    "Вода камень точит. Утка камень не точит — у неё клюв на гарантии.",
+    "Хочешь идти быстро — иди один. Хочешь красиво — иди вперевалку.",
+    "Брат за брата. Утка за утку. Гусь в общий чат не добавлен.",
+    "Когда отступать некуда, плыви. Мы для этого и собрались.",
+    "Уважай старших. Они знают, на какой лавочке достают пакет.",
+    "Богатый носит часы. Утка знает время кормления без них.",
+    "За спиной говори что хочешь. Только хвост не дёргай.",
+    "Если из глаз пошли слёзы, значит пора выныривать.",
+    "Говоришь, хлеба нет? А пакет почему шуршит?",
+    "У хорошей утки крылья за спиной. У опытной — ещё и заначка.",
+    "Утка на плече — это звание. Не всякому плечу его дают.",
+    "Даже если весь пруд против тебя, всё равно греби обеими лапами.",
+    "Верность — это помнить того, кто кормил тебя ещё утёнком.",
+    "Крупная рыба всегда уходит. Утка остаётся, если есть чем угостить.",
+    "Мой круг узок. Я просто плыву вдоль берега.",
+    "Не всякий, кто с тобой в одной луже, с тобой по жизни.",
+    "В стае двое главных: кто ведёт и кто услышал шорох пакета.",
+    "Лучший ответ на обиду — молчание. На шорох пакета — бег.",
+    "Не держи зла. Держи равновесие, тебя на плече трясёт.",
+    "Как отличить друга? Друг кидает зёрнышко ближе к берегу.",
+    "Крылья нужны для свободы. Лапы — чтобы красиво с неё съехать.",
+    "Если на душе тяжело, вытряхни воду из перьев.",
+    "Мои ошибки — мой опыт. Мои крошки — вообще не твоё дело.",
+    "Осенью сильные летят на юг. Хитрые ждут, пока включат отопление.",
+    "Каждому по заслугам. Мне по зёрнышку за каждый кряк.",
+    "Принципы принципами, а я за зерном без очереди не лезу. Обычно.",
+    "Молчание — золото. Кряк — пятьдесят баллов.",
+    "Хочешь поменять мир — начни с воды в поилке.",
+    "Могу уйти красиво. Но у меня тут ещё три зёрнышка.",
+    "Волка кормят ноги. А утку кормят люди, которые пришли кормить волка.",
+    "Пруд маленький, а разговоров будто океан делим.",
+    "Сердце не обманешь. Клюв тоже: сухарик чует сквозь пакет.",
+    "Я за честную игру. На воде у меня просто домашняя карта.",
+    "Если зовут на разборки, уточни, с какой стороны пруда.",
+    "Не всякая птица орёл. Некоторым и так хорошо.",
+    "Один раз живём. Зато купаемся каждый день.",
+    "Репутацию строят годами. Теряют, когда бежишь на пустой пакет.",
+    "Пока гусь объяснял правила, утка заняла лучшее место на пруду.",
+    "В споре рождается истина. В камышах — подозрительное кряканье.",
+    "Я не карманная утка. Я наплечная, есть разница.",
+    "Кто понял жизнь, тот не спешит. Пока не осталось одно зёрнышко."
+  ];
+  let quoteDeck = [];
+  let lastQuote = -1;
+  let lastQuotePreview = -1;
+  try {
+    const saved = JSON.parse(localStorage.getItem(DUCK_QUOTE_KEY) || '{}');
+    const valid = index => Number.isInteger(index) && index >= 0 && index < DUCK_QUOTES.length;
+    lastQuote = valid(saved.last) ? saved.last : -1;
+    if(Array.isArray(saved.remaining)){
+      quoteDeck = [...new Set(saved.remaining.filter(valid))].filter(index => index !== lastQuote);
+      const savedSize = Number.isInteger(saved.size) && saved.size >= 16 ? saved.size : 16;
+      const added = DUCK_QUOTES.map((_, index) => index).slice(savedSize);
+      shuffleDuckQuotes(added);
+      quoteDeck.push(...added);
+    }
+  } catch {}
+  const quoteQueue = [];
+  let activeQuote = null;
+
+  function shuffleDuckQuotes(deck){
+    for(let i = deck.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+  }
+
+  function queueDuckQuote(preview){
+    if(!quoteDeck.length){
+      quoteDeck = DUCK_QUOTES.map((_, index) => index);
+      shuffleDuckQuotes(quoteDeck);
+      if(quoteDeck[0] === lastQuote) [quoteDeck[0], quoteDeck[1]] = [quoteDeck[1], quoteDeck[0]];
+    }
+    let index;
+    if(preview){
+      const options = DUCK_QUOTES.map((_, candidate) => candidate).filter(candidate => candidate !== lastQuotePreview);
+      index = options[Math.floor(Math.random() * options.length)];
+      lastQuotePreview = index;
+    }else{
+      index = quoteDeck.shift();
+    }
+    if(!preview){
+      lastQuote = index;
+      try {
+        localStorage.setItem(DUCK_QUOTE_KEY, JSON.stringify({remaining:quoteDeck,last:lastQuote,size:DUCK_QUOTES.length}));
+      } catch {}
+    }
+    quoteQueue.push(DUCK_QUOTES[index]);
+    bridgeSend({sender:'overlay',type:'quote-queued',index,preview});
+  }
+  let duckTestUntil = 0;
+  let testMode = null;
+  let testUntil = 0;
+
+  let humanSleepStarted = null;
+  let duckSleepStarted = null;
+  const DUCK_SLEEP_INTERVAL_MS = 10 * 60 * 1000;
+  const DUCK_SLEEP_DURATION_MS = 2 * 60 * 1000;
+  const duckScheduleStart = performance.now();
+  let duckWakeUntil = 0;
+  const WAKE_REACTION_MS = 6800;
+  const WAKE_BUBBLE_MS = 10000;
+  let wakeShout = null;
+  const PINCH_TIME_SCALE = 2;
+  const PINCH_MS = 3000 * PINCH_TIME_SCALE;
+  const PINCH_CONTACT = 930;
+  let pinch = null;
+  let lastPinchLine = -1;
+  const pinchLines = [
+    'А я что? Меня заставили!',
+    'Это чат велел!',
+    'Я вообще тут ни при чём!',
+    'Клюв сам! Я просто рядом сидела.',
+    'Они сказали, что так можно.',
+    'Я была против. Кря!',
+    'Это всё за баллы, спроси у чата!',
+    'Я только выполняла заказ.',
+    'Меня подговорили. Честное кря!',
+    'Я думала, это семечка.',
+    'Это был случайный клюв!',
+    'У меня лапки. Какие ко мне вопросы?',
+    'Чат, вы обещали меня прикрыть!',
+    'Это вообще была другая утка.'
+  ];
+
+  function startPinch(now){
+    const offset = Math.floor(Math.random() * (pinchLines.length - (lastPinchLine < 0 ? 0 : 1)));
+    lastPinchLine = lastPinchLine < 0 ? offset : (lastPinchLine + offset + 1) % pinchLines.length;
+    pinch = {start:now,latch:false,text:pinchLines[lastPinchLine]};
+  }
+  const pinchResults = new Map();
+  let lastPinchRewardState = null;
+  let lastWakeLine = -1;
+  const wakeLines = [
+    name => name + ', я вообще-то спала!',
+    name => 'Пять минуточек, ' + name + '!',
+    name => name + ', это был мой лучший сон!',
+    name => 'Кто шумит? А, ' + name + '!',
+    name => name + ', я только устроилась!',
+    name => 'Ну и будильник ты, ' + name + '!',
+    name => name + ', где мои пять минут?',
+    name => 'Тише, ' + name + ', у меня тихий час!'
+  ];
+  let lastWakeRewardState = null;
+  let wakeRewardStateSentAt = 0;
+  const wakeResults = new Map();
+
+  function wakeDuck(now){
+    if(isScheduledDuckSleep(now)){
+      const phase = (now - duckScheduleStart) % DUCK_SLEEP_INTERVAL_MS;
+      duckWakeUntil = now + DUCK_SLEEP_DURATION_MS - phase;
+    }
+    cfg.duckSleeping = false;
+    saveCfg();
+  }
+
+  function isScheduledDuckSleep(now){
+    const elapsed = now - duckScheduleStart;
+    return now >= duckWakeUntil && elapsed >= DUCK_SLEEP_INTERVAL_MS && elapsed % DUCK_SLEEP_INTERVAL_MS < DUCK_SLEEP_DURATION_MS;
+  }
+
+  let pendingSleepQuack = false;
+  let idleBlend = 0;
+  const wingFidget = {start:null,next:null,min:11000,max:17000,duration:630};
+  const medalFidget = {start:null,next:null,min:7500,max:11500,duration:1220};
+  let idleLastFrame = 0;
+  let avatarBlink = makeBlinkTimer(2800, 5000, 140);
+  let duckBlink = makeBlinkTimer(3300, 6200, 140);
+  let duckFlutterBurstUntil = 0;
+
+  function makeBlinkTimer(minGap, maxGap, duration){
+    const now = performance.now();
+    return {next: now + rand(minGap,maxGap), duration, active:false, end:0};
+  }
+  function rand(a,b){ return a + Math.random()*(b-a); }
+
+  function stepBlinkTimer(timer, now){
+    if(now >= timer.next && !timer.active){
+      timer.active = true;
+      timer.end = now + timer.duration;
+    }
+    if(timer.active && now >= timer.end){
+      timer.active = false;
+      timer.next = now + rand(2600, 5200);
+    }
+    return timer.active;
+  }
+
+  function dbToPercent(db){
+    const d = Math.max(-70, Math.min(0, db));
+    return ((d + 70) / 70) * 100;
+  }
+  function updateMeter(db){
+    meterFill.style.width = dbToPercent(db).toFixed(1) + '%';
+    meterText.textContent = Number.isFinite(db) ? `${db.toFixed(1)} дБFS` : 'нет сигнала';
+  }
+
+  // OBS websocket
+  let ws = null;
+  let reqId = 0;
+  const pending = new Map();
+  const obsState = {connected:false, identified:false, inputs:[], selected:'auto'};
+  const mutedInputs = new Map();
+
+  function sha256Fallback(bytes){
+    const K = new Uint32Array([
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+    const h = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+    const n = bytes.length;
+    const total = Math.ceil((n+9)/64)*64;
+    const padded = new Uint8Array(total);
+    padded.set(bytes); padded[n]=0x80;
+    const view=new DataView(padded.buffer), bits=n*8;
+    view.setUint32(total-8,Math.floor(bits/4294967296)); view.setUint32(total-4,bits>>>0);
+    const w=new Uint32Array(64), rotr=(x,r)=>(x>>>r)|(x<<(32-r));
+    for(let pos=0;pos<total;pos+=64){
+      for(let i=0;i<16;i++) w[i]=view.getUint32(pos+4*i);
+      for(let i=16;i<64;i++){
+        const a=w[i-15],b=w[i-2];
+        const s0=rotr(a,7)^rotr(a,18)^(a>>>3), s1=rotr(b,17)^rotr(b,19)^(b>>>10);
+        w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;
+      }
+      let [a,b,c,d,e,f,g,j]=h;
+      for(let i=0;i<64;i++){
+        const s1=rotr(e,6)^rotr(e,11)^rotr(e,25);
+        const ch=(e&f)^(~e&g), t1=(j+s1+ch+K[i]+w[i])>>>0;
+        const s0=rotr(a,2)^rotr(a,13)^rotr(a,22);
+        const maj=(a&b)^(a&c)^(b&c),t2=(s0+maj)>>>0;
+        j=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;
+      }
+      h[0]=(h[0]+a)>>>0;h[1]=(h[1]+b)>>>0;h[2]=(h[2]+c)>>>0;h[3]=(h[3]+d)>>>0;
+      h[4]=(h[4]+e)>>>0;h[5]=(h[5]+f)>>>0;h[6]=(h[6]+g)>>>0;h[7]=(h[7]+j)>>>0;
+    }
+    const output=new Uint8Array(32), outView=new DataView(output.buffer);
+    for(let i=0;i<8;i++) outView.setUint32(i*4,h[i]);
+    return output;
+  }
+  async function sha256Base64(str){
+    const bytes = new TextEncoder().encode(str);
+    let digest;
+    if(typeof crypto!=='undefined' && crypto.subtle && crypto.subtle.digest){
+      try{ digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)); }
+      catch(e){ log('Web Crypto недоступен, используется резервный SHA-256.'); }
+    }
+    if(!digest) digest=sha256Fallback(bytes);
+    let raw='';
+    for(const byte of digest) raw+=String.fromCharCode(byte);
+    return btoa(raw);
+  }
+
+  function obsSend(obj){ if(ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+  function bridgeSend(data){
+    if(!obsState.connected || !ws || ws.readyState!==WebSocket.OPEN) return false;
+    // No auth secrets or passwords are ever put in CustomEvent.
+    obsSend({op:6,d:{requestType:'BroadcastCustomEvent',requestId:'duck-bridge-'+(++reqId),requestData:{eventData:{channel:BRIDGE_CHANNEL,...data}}}});
+    return true;
+  }
+  function getBridgeConfig(){
+    const result={}; for(const key of BRIDGE_KEYS) result[key]=cfg[key];
+    return result;
+  }
+  function bridgeOnEvent(packet){
+    if(!packet || packet.channel!==BRIDGE_CHANNEL || packet.sender==='overlay') return;
+    if(packet.type==='request-state'){
+      bridgeSend({sender:'overlay',type:'state',version:'5.8.7',config:getBridgeConfig()});
+    }else if(packet.type==='config' && packet.config && typeof packet.config==='object'){
+      const next={...cfg};
+      const numeric={openDb:[-80,0],closeDb:[-90,0],rageDb:[-35,0],holdMs:[50,1200],rageHoldMs:[100,4000],shakePx:[0,3],shakeHz:[0.2,3],glowStrength:[0,100],duckShoutLineSize:[0.5,1.8],duckQuackShakePct:[0,100],duckQuackFlapHz:[0,6],duckBobPx:[0,12],duckBobHz:[0.2,3],duckFlapHz:[0.3,4],duckSatietyInterval:[0,3600],duckVoiceVolume:[0,100]};
+      const booleanKeys=new Set(['showHuman','showDuck','humanSleeping','duckSleeping','shakeEnabled','glowEnabled','duckBlinkEnabled','duckFlapEnabled','duckRageEnabled','duckVoiceEnabled','duckShoutLinesEnabled','debug']);
+      for(const key of BRIDGE_KEYS){
+        if(!Object.prototype.hasOwnProperty.call(packet.config,key))continue;
+        const value=packet.config[key];
+        if(key==='micName' && typeof value==='string' && value.length<256) next[key]=value;
+        else if(key === 'skin' && DuckSkins.valid(value)) next.skin = value;
+        else if(booleanKeys.has(key) && typeof value==='boolean') next[key]=value;
+        else if(numeric[key] && typeof value==='number' && Number.isFinite(value)) next[key]=Math.min(numeric[key][1],Math.max(numeric[key][0],value));
+      }
+      if(!(next.closeDb < next.openDb && next.openDb <= next.rageDb)){
+        bridgeSend({sender:'overlay',type:'config-error',seq:packet.seq,message:'Проверь порядок порогов громкости'});
+        return;
+      }
+      cfg=next; saveCfg(); syncUI();
+      if(cfg.micName==='auto'||[...micSelect.options].some(o=>o.value===cfg.micName)) micSelect.value=cfg.micName;
+      renderMicList();
+      bridgeSend({sender:'overlay',type:'applied',seq:packet.seq,config:getBridgeConfig()});
+    }else if(packet.type==='redeem-duck-pinch' && typeof packet.redemptionId==='string'){
+      const id = packet.redemptionId;
+      const now = performance.now();
+      if(!pinchResults.has(id)){
+        const accepted = cfg.showHuman && cfg.showDuck && !cfg.humanSleeping
+          && !cfg.duckSleeping && !isScheduledDuckSleep(now) && (!pinch || now-pinch.start >= PINCH_MS);
+        pinchResults.set(id,accepted);
+        if(pinchResults.size>64) pinchResults.delete(pinchResults.keys().next().value);
+        if(accepted) startPinch(now);
+      }
+      const result = {sender:'overlay',type:'duck-pinch-result',redemptionId:id,accepted:String(pinchResults.get(id))};
+      bridgeSend(result);
+      for(const delay of [450,1050]) setTimeout(()=>bridgeSend(result),delay);
+    }else if(packet.type==='redeem-wake-duck' && typeof packet.redemptionId==='string'){
+      const id = packet.redemptionId;
+      const now = performance.now();
+      if(!wakeResults.has(id)){
+        const accepted = cfg.showDuck && (cfg.duckSleeping || isScheduledDuckSleep(now));
+        wakeResults.set(id,accepted);
+        if(wakeResults.size>64) wakeResults.delete(wakeResults.keys().next().value);
+        if(accepted){
+          wakeDuck(now);
+          pendingSleepQuack = false;
+          const name = String(packet.user || 'Зритель').trim().slice(0,25);
+          const next = (lastWakeLine + 1 + Math.floor(Math.random() * (wakeLines.length - 1))) % wakeLines.length;
+          lastWakeLine = next;
+          wakeShout = {name,text:wakeLines[next](name),start:now,until:now+WAKE_BUBBLE_MS};
+        }
+      }
+      const result = {sender:'overlay',type:'wake-duck-result',redemptionId:id,accepted:String(wakeResults.get(id)),sound:String(cfg.duckVoiceEnabled),volume:String(cfg.duckVoiceVolume)};
+      bridgeSend(result);
+      for(const delay of [450,1050]) setTimeout(()=>bridgeSend(result),delay);
+    }else if(packet.type==='wake-duck'){
+      wakeDuck(performance.now());
+    }else if(packet.type==='quote'){
+      queueDuckQuote(String(packet.preview).toLowerCase() === 'true');
+    }else if(packet.type==='feed'){
+      const total = Number(packet.total);
+      const preview = packet.preview === true || packet.preview === 'True' || packet.preview === 'true';
+      if(preview || (Number.isSafeInteger(total) && total > duckFeedTotal)){
+        if(!preview){
+          duckFeedTotal = total;
+          try { localStorage.setItem(DUCK_FEED_KEY, String(total)); } catch {}
+        }
+        const count = preview ? (total === DUCK_FEED_GOAL ? total : duckFeedTotal % DUCK_FEED_GOAL + 1)
+          : feedCount(total);
+        duckFeedQueue.push({count,total:preview ? null : total});
+        bridgeSend({sender:'overlay',type:'feed-queued',count,preview});
+      }
+    }else if(packet.type==='test'){
+      if(packet.name==='pinch'){
+        const now = performance.now();
+        if(cfg.showHuman && cfg.showDuck && !cfg.humanSleeping && !cfg.duckSleeping && !isScheduledDuckSleep(now)){
+          startPinch(now);
+          bridgeSend({sender:'overlay',type:'test-applied',name:packet.name,seq:packet.seq});
+        }
+        return;
+      }
+      const buttons={talk:'testTalk',blink:'testBlink',duck:'testDuck',rage:'testRage'};
+      if(buttons[packet.name]){document.getElementById(buttons[packet.name]).click(); bridgeSend({sender:'overlay',type:'test-applied',name:packet.name,seq:packet.seq});}
+    }
+  }
+  function obsRequest(requestType, requestData={}){
+    return new Promise((resolve, reject) => {
+      if(!ws || ws.readyState !== 1){ reject(new Error('WS closed')); return; }
+      const id = 'r' + (++reqId);
+      pending.set(id, {resolve, reject, requestType});
+      obsSend({op:6, d:{requestType, requestId:id, requestData}});
+      setTimeout(() => {
+        if(pending.has(id)){
+          pending.delete(id);
+          reject(new Error('timeout ' + requestType));
+        }
+      }, 5000);
+    });
+  }
+
+  let reconnectTimer=null;
+  async function connectObs(){
+    if(reconnectTimer){clearTimeout(reconnectTimer); reconnectTimer=null;}
+    if(ws){ ws.onclose=null; ws.onerror=null; ws.onmessage=null; try{ws.close();}catch(e){} }
+    const url = `ws://${cfg.host}:${cfg.port}`;
+    log('Подключение к', url, '…');
+    sourceConnection('pending','подключаюсь к '+cfg.host+':'+cfg.port+'…');
+    showStatus('Подключение к OBS…', true);
+    ws = new WebSocket(url);
+    const sock=ws;
+    ws.onopen = () => { log('WebSocket открыт. Ожидаю Hello…'); sourceConnection('pending','соединение открыто, жду ответ OBS…'); };
+    ws.onclose = (event) => {
+      if(ws!==sock)return;
+      obsState.connected=false; obsState.identified=false;
+      sourceConnection('error', event.code===4009 ? 'неверный пароль (4009). Проверь пароль ниже и нажми «Подключить / обновить».':
+        event.code===1006 ? 'соединение оборвалось (1006). Проверь OBS → Сервис WebSocket, порт и доступ из источника «Браузер».':
+        'нет подключения; код '+event.code+'. Нажми «Подключить / обновить».');
+      showStatus('Соединение закрыто'); log('Соединение закрыто: '+event.code+(event.code===4009?' — неверный пароль OBS WebSocket':'')+(event.code===1006?' — проверь порт, настройки сервера и CEF':'') );
+      if(!DEMO && event.code!==4009) reconnectTimer=setTimeout(()=>{ if(ws===sock) connectObs(); },3500);
+    };
+    ws.onerror = () => { sourceConnection('error','ошибка WebSocket; проверь порт OBS и пароль.'); showStatus('Ошибка WebSocket', true); log('Ошибка WebSocket'); };
+    ws.onmessage = async (ev) => {
+      if(ws!==sock)return;
+      let msg; try{ msg = JSON.parse(ev.data); }catch(e){ return; }
+      const {op, d} = msg;
+      if(op === 0){
+        sourceConnection('pending',d.authentication?'проверка пароля OBS…':'сервер отвечает, завершаю подключение…');
+        let auth;
+        if(d.authentication){
+          const secret = await sha256Base64(cfg.password + d.authentication.salt);
+          auth = await sha256Base64(secret + d.authentication.challenge);
+          log('Приветствие OBS получено. Требуется пароль. Выполняю Identify…');
+        }else{
+          log('Приветствие OBS получено. Пароль не нужен.');
+        }
+        obsSend({op:1, d:{rpcVersion:d.rpcVersion || 1, eventSubscriptions: 1 + 8 + 65536, authentication:auth}});
+      } else if(op === 2){
+        obsState.connected = true; obsState.identified = true;
+        lastWakeRewardState = null;
+        lastPinchRewardState = null;
+        sourceConnection('ok','OBS подключён ✓ · управление из док-панели активно');
+        showStatus('OBS подключён', false);
+        log('OBS WebSocket подключён. Загружаю микрофоны…');
+        // Announce readiness immediately. Microphone catalog can take seconds
+        // or fail independently, but must not block dock connection.
+        bridgeSend({sender:'overlay',type:'source-ready',version:'5.8.7',config:getBridgeConfig()});
+        refreshInputs().catch(err=>log('Микрофоны: '+String(err?.message||err)));
+      } else if(op === 5){
+        handleObsEvent(d);
+      } else if(op === 7){
+        if(d.requestType==='BroadcastCustomEvent' && !d.requestStatus?.result){
+          log('Ошибка моста док↔модель:', String(d.requestStatus?.comment||d.requestStatus?.code||'неизвестная ошибка'));
+        }
+        const item = pending.get(d.requestId);
+        if(item){
+          pending.delete(d.requestId);
+          if(d.requestStatus && d.requestStatus.result){ item.resolve(d.responseData || {}); }
+          else item.reject(new Error((d.requestStatus && d.requestStatus.comment) || ('code ' + (d.requestStatus && d.requestStatus.code))));
+        }
+      }
+    };
+  }
+
+  function handleObsEvent(d){
+    if(d.eventType==='CustomEvent'){
+      // OBS 5 delivers requestData.eventData as d.eventData directly.
+      // Older wrappers/mocks may nest it once more; support both layouts.
+      const packet=d.eventData?.channel===BRIDGE_CHANNEL ? d.eventData : d.eventData?.eventData;
+      bridgeOnEvent(packet);
+      return;
+    }
+    if(d.eventType === 'InputMuteStateChanged'){
+      const {inputName,inputMuted} = d.eventData || {};
+      if(inputName) mutedInputs.set(inputName,inputMuted);
+      return;
+    }
+    if(d.eventType === 'InputVolumeMeters'){
+      const inputs = d.eventData?.inputs || [];
+      const target = chooseMeterInput(inputs);
+      if(target){
+        const db = mutedInputs.get(target.inputName) ? -120 : extractDb(target);
+        if(Number.isFinite(db)) lastDb = db;
+      }
+    }
+  }
+  function chooseMeterInput(inputs){
+    let name = cfg.micName || 'auto';
+    if(name !== 'auto') return inputs.find(x => x.inputName === name) || null;
+    const specials = obsState.inputs.filter(x => x._preferred);
+    for(const s of specials){ const m = inputs.find(x => x.inputName === s.inputName); if(m) return m; }
+    return inputs[0] || null;
+  }
+  function extractDb(item){
+    const vals = [];
+    if(Array.isArray(item.inputLevelsDb)){
+      item.inputLevelsDb.flat(Infinity).forEach(v => { if(Number.isFinite(v)) vals.push(v); });
+    }
+    if(!vals.length && Array.isArray(item.inputLevelsMul)){
+      item.inputLevelsMul.flat(Infinity).forEach(v => {
+        if(Number.isFinite(v) && v > 0) vals.push(20*Math.log10(v));
+      });
+    }
+    if(!vals.length) return NaN;
+    return vals.reduce((a,b)=>a+b,0) / vals.length;
+  }
+
+  async function refreshInputs(){
+    try{
+      if(!obsState.connected){ connectObs(); return; }
+      const [inputList, special] = await Promise.all([
+        obsRequest('GetInputList'),
+        obsRequest('GetSpecialInputs').catch(() => ({}))
+      ]);
+      const specialNames = new Set();
+      ['mic1','mic2','mic3','mic4'].forEach(k => { if(special[k]) specialNames.add(special[k]); });
+      const allowedKinds = new Set(['wasapi_input_capture','pulse_input_capture','coreaudio_input_capture','jack_input_capture','alsa_input_capture']);
+      const list = (inputList.inputs || []).filter(x => allowedKinds.has(x.inputKind) || specialNames.has(x.inputName)).map(x => ({...x, _preferred:specialNames.has(x.inputName)}));
+      obsState.inputs = list;
+      Promise.all(list.map(async ({inputName})=>{
+        try {
+          const {inputMuted}=await obsRequest('GetInputMute',{inputName});
+          mutedInputs.set(inputName,inputMuted);
+        }catch{}
+      }));
+      repopulateMicSelect(list);
+      log('Список OBS получен: микрофонов', String(list.length) + '.');
+      showStatus('Список микрофонов обновлён');
+    }catch(err){
+      log('Ошибка OBS:', err.message || err);
+      showStatus('Ошибка OBS: ' + (err.message || err), true);
+    }
+  }
+  function repopulateMicSelect(list){
+    const current = cfg.micName || 'auto';
+    micSelect.innerHTML = '';
+    const auto = document.createElement('option');
+    auto.value = 'auto'; auto.textContent = 'Автовыбор Mic/Aux';
+    micSelect.appendChild(auto);
+    list.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.inputName;
+      opt.textContent = item.inputName + (item._preferred ? ' • Mic/Aux' : '');
+      micSelect.appendChild(opt);
+    });
+    micSelect.value = [...micSelect.options].some(o => o.value === current) ? current : 'auto';
+    cfg.micName = micSelect.value;
+    saveCfg();
+    renderMicList();
+  }
+
+  function renderMicList(){
+    const selected=micSelect.value || cfg.micName || 'auto';
+    const option=[...micSelect.options].find(o=>o.value===selected);
+    micToggle.textContent=(option?.textContent||selected)+' ▾';
+    micMenu.replaceChildren(...[...micSelect.options].map(o=>{
+      const button=document.createElement('button');
+      button.type='button'; button.className='mic-option';
+      button.setAttribute('role','option');
+      button.dataset.value=o.value;
+      button.setAttribute('aria-selected',String(o.value===selected));
+      button.textContent=o.textContent;
+      return button;
+    }));
+  }
+  function setMicOpen(open){
+    micMenu.hidden=!open;
+    micToggle.setAttribute('aria-expanded',String(Boolean(open)));
+  }
+  micToggle.addEventListener('click',()=>setMicOpen(micMenu.hidden));
+  micMenu.addEventListener('click',event=>{
+    const option=event.target.closest('.mic-option');
+    if(!option) return;
+    micSelect.value=option.dataset.value;
+    micSelect.dispatchEvent(new Event('change',{bubbles:true}));
+    setMicOpen(false); micToggle.focus();
+  });
+  micMenu.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){event.preventDefault();setMicOpen(false);micToggle.focus();}
+  });
+  document.addEventListener('pointerdown',event=>{
+    if(!micMenu.hidden && !event.target.closest('.mic-picker')) setMicOpen(false);
+  });
+  renderMicList();
+
+  document.getElementById('refreshBtn').addEventListener('click',()=>{pullFromUI(); connectObs();});
+  micSelect.addEventListener('change', () => { cfg.micName = micSelect.value; saveCfg(); renderMicList(); });
+
+  // Tests
+  document.getElementById('testTalk').addEventListener('click', () => { if(cfg.humanSleeping) return; testMode='talk'; testUntil=performance.now()+1800; showStatus('Тест речи'); });
+  document.getElementById('testBlink').addEventListener('click', () => { avatarBlink.active=true; avatarBlink.end=performance.now()+220; duckBlink.active=true; duckBlink.end=performance.now()+180; showStatus('Тест моргания'); });
+  function startDuckQuack(now){
+    duckTestUntil = now + DUCK_QUACK_MS;
+    setTimeout(()=>{
+      if(cfg.showDuck && cfg.duckVoiceEnabled && !cfg.duckSleeping && !isScheduledDuckSleep(performance.now())){
+        bridgeSend({sender:'overlay',type:'duck-quack-sound',volume:String(cfg.duckVoiceVolume)});
+      }
+    },140);
+  }
+
+  document.getElementById('testDuck').addEventListener('click', () => {
+    if(cfg.duckSleeping || isScheduledDuckSleep(performance.now())) pendingSleepQuack = true;
+    else startDuckQuack(performance.now());
+    showStatus('Тест утки');
+  });
+  document.getElementById('testRage').addEventListener('click', () => { if(cfg.humanSleeping) return; testMode='rage'; testUntil=performance.now()+1700; showStatus('Тест крика'); });
+  document.getElementById('resetBtn').addEventListener('click', () => { cfg = {...defaults}; saveCfg(); syncUI(); micSelect.value='auto'; showStatus('Сброшено'); });
+  document.getElementById('settingsForm').addEventListener('submit', e => { e.preventDefault(); pullFromUI(); showStatus('Настройки сохранены'); });
+
+  function drawCell(img, frameName, ox=0, oy=0, glow=0, medalAngle=0){
+    if(!img.complete || !img.naturalWidth) return;
+    const [cx, cy] = frameMap[frameName];
+    const layer = img === imgHuman ? 'human' : 'duck';
+    if(glow > 0){
+      ctx.save();
+      ctx.shadowColor = `rgba(255, 58, 58, ${Math.min(0.9, glow/100)})`;
+      ctx.shadowBlur = 12 + glow * 0.45;
+      DuckSkins.draw(ctx,img,cx,cy,cfg.skin,layer,ox,oy,canvas.width,canvas.height,medalAngle);
+      ctx.restore();
+    }
+    DuckSkins.draw(ctx,img,cx,cy,cfg.skin,layer,ox,oy,canvas.width,canvas.height,medalAngle);
+  }
+
+  // Three short, independently staggered anime sound strokes.
+  // Drawn as a separate, crisp foreground effect, not baked into the duck PNG.
+  function drawDuckShoutLines(now,dx,dy){
+    if(!cfg.duckShoutLinesEnabled) return;
+    const size = Math.max(0.5,Math.min(1.8,Number(cfg.duckShoutLineSize) || 1));
+    const phase = (now % 530) / 530;
+    const originX = 204;
+    const originY = 275;
+    ctx.save();
+    ctx.translate(dx,dy);
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = Math.sin(Math.PI * Math.min(1,phase*1.05)) ** 0.6;
+    for(const [angle,length] of [[-0.39,8],[0.16,11],[0.71,8]]){
+      const travel = 6 + 32*phase;
+      const x = originX + Math.cos(angle)*travel;
+      const y = originY + Math.sin(angle)*travel;
+      ctx.beginPath();
+      ctx.moveTo(x,y);
+      ctx.lineTo(x + Math.cos(angle)*length*size,y + Math.sin(angle)*length*size);
+      ctx.lineWidth = 4.4*size;
+      ctx.strokeStyle = '#261d30';
+      ctx.stroke();
+      ctx.lineWidth = 2.1*size;
+      ctx.strokeStyle = '#fff0ad';
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawDuckQuackBubble(dx, dy){
+    ctx.save();
+    ctx.translate(dx, dy);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#15212a';
+    ctx.fillStyle = '#fff9e8';
+
+    ctx.beginPath();
+    ctx.moveTo(239, 245);
+    ctx.lineTo(211, 276);
+    ctx.lineTo(258, 252);
+    ctx.bezierCurveTo(267, 255, 276, 256, 285, 256);
+    ctx.bezierCurveTo(318, 256, 345, 244, 345, 229);
+    ctx.bezierCurveTo(345, 214, 318, 202, 285, 202);
+    ctx.bezierCurveTo(252, 202, 225, 214, 225, 229);
+    ctx.quadraticCurveTo(225, 239, 239, 245);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#15212a';
+    ctx.font = 'bold 22px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('кря-кря', 285, 229);
+    ctx.restore();
+  }
+
+  function stepDuckFeed(now){
+    if(duckFeed?.total > duckEatenTotal && now - duckFeed.start >= DUCK_SEED_FLIGHT_MS){
+      duckEatenTotal = duckFeed.total;
+      try { localStorage.setItem(DUCK_EATEN_KEY,String(duckEatenTotal)); } catch {}
+    }
+    if(duckFeed && now - duckFeed.start >= duckFeed.duration) duckFeed = null;
+    if(!duckFeed && !activeQuote && duckFeedQueue.length){
+      const {count,total} = duckFeedQueue.shift();
+      duckFeed = {count,total, start:now, duration:count === DUCK_FEED_GOAL ? DUCK_DANCE_END_MS + 1550 : 4000};
+    }
+    return duckFeed ? now - duckFeed.start : 0;
+  }
+
+  function drawDuckFeed(elapsed, dx, dy, turn){
+    if(!duckFeed) return;
+    const {count,duration} = duckFeed;
+    ctx.save();
+    if(elapsed < DUCK_SEED_FLIGHT_MS){
+      const flight = elapsed / DUCK_SEED_FLIGHT_MS;
+      const billX = 154 + dx + 48 * Math.cos(turn) + 126 * Math.sin(turn);
+      const billY = 411 + dy + 48 * Math.sin(turn) - 126 * Math.cos(turn);
+      ctx.save();
+      ctx.translate(360 + (billX-360)*flight, 295 + (billY-295)*flight - Math.sin(flight*Math.PI)*47);
+      ctx.rotate(flight * Math.PI * 1.75);
+      ctx.shadowColor = '#ffd470';
+      ctx.shadowBlur = 9;
+      ctx.fillStyle = '#ffd365';
+      ctx.strokeStyle = '#4f2d18';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-14, 0);
+      ctx.bezierCurveTo(-3,-10,11,-9,14,-1);
+      ctx.bezierCurveTo(16,8,0,11,-14,0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#fff2b3';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-7,-1);
+      ctx.quadraticCurveTo(1,-5,8,-4);
+      ctx.stroke();
+      ctx.restore();
+    }
+    const full = count === DUCK_FEED_GOAL;
+    const fill = Math.max(0, Math.min(1, (elapsed - DUCK_SEED_FLIGHT_MS) / 550));
+    const displayed = elapsed < DUCK_SEED_FLIGHT_MS ? count - 1 : count;
+    const counterEnd = full ? DUCK_DANCE_START_MS + 1000 : duration;
+    if(elapsed >= counterEnd){
+      ctx.restore();
+      return;
+    }
+    ctx.globalAlpha = Math.min(1, elapsed / 120, (counterEnd - elapsed) / 300);
+    drawSatietyCounter(displayed,count - 1 + fill,full && fill === 1);
+    ctx.restore();
+  }
+
+  function drawSatietyCounter(displayed,progress,full=false){
+    ctx.save();
+    ctx.font = '900 31px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#080808';
+    ctx.lineWidth = 6;
+    ctx.fillStyle = full ? '#ffeb80' : '#ffd54a';
+    const label = displayed + ' / ' + DUCK_FEED_GOAL;
+    ctx.strokeText(label, 166, 219);
+    ctx.fillText(label, 166, 219);
+
+    const barX = 110;
+    const barY = 239;
+    const barWidth = 112;
+    ctx.fillStyle = '#080808';
+    ctx.beginPath();
+    ctx.roundRect(barX - 2, barY - 2, barWidth + 4, 9, 4);
+    ctx.fill();
+    const width = barWidth * progress / DUCK_FEED_GOAL;
+    if(width > 0){
+      ctx.fillStyle = '#ffd54a';
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, width, 5, Math.min(2.5, width / 2));
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function renderPeriodicSatiety(now,available){
+    const interval = cfg.duckSatietyInterval * 1000;
+    if(interval !== satietyInterval){
+      satietyInterval = interval;
+      nextSatietyAt = now + interval;
+      satietyUntil = 0;
+    }
+    if(!interval || !available){
+      satietyUntil = 0;
+      return false;
+    }
+    if(now >= nextSatietyAt){
+      satietyUntil = now + SATIETY_DISPLAY_MS;
+      nextSatietyAt = now + Math.max(interval,SATIETY_DISPLAY_MS);
+    }
+    if(now >= satietyUntil) return false;
+    const count = duckEatenTotal % DUCK_FEED_GOAL;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1,(SATIETY_DISPLAY_MS-satietyUntil+now)/160,(satietyUntil-now)/280);
+    drawSatietyCounter(count,count);
+    ctx.restore();
+    return true;
+  }
+
+  function drawDancingDuck(frame, facingLeft, turnPhase,medalAngle){
+    const distance = Math.min(turnPhase,1050-turnPhase);
+    const width = 0.7 + 0.3 * Math.min(1,distance/105);
+    ctx.save();
+    ctx.translate(154,0);
+    ctx.scale(facingLeft ? -width : width,1);
+    ctx.translate(-154,0);
+    drawCell(imgDuck,frame,0,0,0,medalAngle);
+    ctx.restore();
+  }
+
+  function drawDuckDanceHearts(elapsed, dx, dy){
+    ctx.save();
+    ctx.translate(dx,dy);
+    ctx.fillStyle = '#ff829a';
+    ctx.strokeStyle = '#692338';
+    ctx.lineWidth = 2;
+    for(const [x,y,offset] of [[113,289,0],[222,278,0.48]]){
+      const phase = ((elapsed - DUCK_DANCE_START_MS) / 720 + offset) % 1;
+      ctx.globalAlpha = Math.sin(phase * Math.PI);
+      ctx.beginPath();
+      const rise = y - phase * 19;
+      ctx.moveTo(x,rise+6);
+      ctx.bezierCurveTo(x-19,rise-5,x-5,rise-15,x,rise-6);
+      ctx.bezierCurveTo(x+5,rise-15,x+19,rise-5,x,rise+6);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Target cheek, far eye for the one-eye reaction, and closed-beak tip.
+  const pinchAnchors = {
+    classic:[263,252,377,193,210,291],
+    clown:[270,251,379,196,216,276],
+    fisher:[263,241,365,182,218,276],
+    night:[270,244,381,184,216,286],
+    office:[267,244,378,181,214,284],
+    donghua:[277,223,367,153,211,288]
+  };
+  function pinchEase(value){
+    const t = Math.max(0,Math.min(1,value));
+    return t*t*(3-2*t);
+  }
+  function drawPinchHuman(elapsed,x,y,anchor){
+    const clench = elapsed >= PINCH_CONTACT && elapsed < 1890;
+    const mouthOpen = elapsed >= PINCH_CONTACT && elapsed*PINCH_TIME_SCALE < PINCH_MS-500;
+    const expression = clench ? (mouthOpen ? 'talkBlink' : 'blink') : (mouthOpen ? 'talk' : 'idle');
+    drawCell(imgHuman,expression,x,y);
+    if(elapsed >= 1430 && elapsed < 1890){
+      const [, ,eyeX,eyeY] = anchor;
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(eyeX+x,eyeY+y,15,9,0,0,Math.PI*2);
+      ctx.clip();
+      drawCell(imgHuman,'idle',x,y);
+      ctx.restore();
+    }
+  }
+  function drawPinchDuck(elapsed,x,y,angle,anchor){
+    const [cheekX,cheekY,,,billX,billY] = anchor;
+    const reach = pinchEase((elapsed-540)/(PINCH_CONTACT-540))*(1-pinchEase((elapsed-1130)/530));
+    const anticipation = elapsed < 540 ? Math.sin(elapsed/540*Math.PI) : 0;
+    const stretch = 1 + 0.14*reach;
+    const targetX = cheekX + 4;
+    const targetY = cheekY - 2;
+    const dx = (targetX-billX)*reach - anticipation*3;
+    const dy = (targetY-(411+(billY-411)*stretch))*reach - anticipation*4;
+    const frame = elapsed > 720 && elapsed < PINCH_CONTACT ? 'talk'
+      : elapsed > 1720 && elapsed < 2110 ? 'blink' : 'idle';
+    ctx.save();
+    ctx.translate(x+dx,y+dy+411);
+    ctx.scale(1,stretch);
+    ctx.translate(0,-411);
+    drawCell(imgDuck,frame,0,0,0,angle-0.09*reach);
+    ctx.restore();
+
+    if(elapsed >= PINCH_CONTACT && elapsed < PINCH_CONTACT+330){
+      const t = (elapsed-PINCH_CONTACT)/330;
+      ctx.save();
+      ctx.translate(targetX+x+4,targetY+y-2);
+      ctx.scale(0.65+t*.65,0.65+t*.65);
+      ctx.globalAlpha = 1-t*t;
+      ctx.fillStyle = '#ffe284';
+      ctx.strokeStyle = '#442a30';
+      ctx.lineWidth = 2.7;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0,-15);ctx.lineTo(4,-4);ctx.lineTo(14,-1);ctx.lineTo(4,4);
+      ctx.lineTo(0,12);ctx.lineTo(-4,4);ctx.lineTo(-13,1);ctx.lineTo(-4,-4);
+      ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  const pinchAngerAnchors = {
+    classic:[272,141],clown:[276,141],fisher:[268,134],
+    night:[282,132],office:[278,132],donghua:[288,108]
+  };
+  function drawPinchAnger(x,y){
+    const [browX,browY] = pinchAngerAnchors[cfg.skin] || pinchAngerAnchors.classic;
+    ctx.save();
+    ctx.translate(browX+x,browY+y);
+    ctx.rotate(-0.24);
+    ctx.scale(3.28,3.28);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    // Four bent marks leave a small diamond-shaped gap in the center.
+    for(let i=0;i<4;i++){
+      ctx.moveTo(-11,-5);
+      ctx.quadraticCurveTo(-5,-4,-4,-10);
+      ctx.rotate(Math.PI/2);
+    }
+    ctx.lineWidth = 6.6;
+    ctx.strokeStyle = '#541a28';
+    ctx.stroke();
+    ctx.lineWidth = 3.9;
+    ctx.strokeStyle = '#ff394a';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawDuckQuote(text,highlight){
+    ctx.save();
+    ctx.font = 'bold 19px Arial, sans-serif';
+    const lines = [];
+    for(const word of text.split(' ')){
+      const previous = lines[lines.length - 1];
+      if(previous && ctx.measureText(previous + ' ' + word).width <= 232){
+        lines[lines.length - 1] += ' ' + word;
+      }else{
+        lines.push(word);
+      }
+    }
+    const x = 222, y = 250, width = 269, height = 22 * lines.length + 20;
+    ctx.fillStyle = '#fff9e8';
+    ctx.strokeStyle = '#15212a';
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x+16,y);
+    ctx.lineTo(x+width-16,y);
+    ctx.quadraticCurveTo(x+width,y,x+width,y+16);
+    ctx.lineTo(x+width,y+height-16);
+    ctx.quadraticCurveTo(x+width,y+height,x+width-16,y+height);
+    ctx.lineTo(x+16,y+height);
+    ctx.quadraticCurveTo(x,y+height,x,y+height-16);
+    ctx.lineTo(x,y+38);
+    ctx.lineTo(207,284);
+    ctx.lineTo(x,y+23);
+    ctx.lineTo(x,y+16);
+    ctx.quadraticCurveTo(x,y,x+16,y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#15212a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    lines.forEach((line,index) => {
+      const center = x+width/2;
+      const baseline = y+21+index*22;
+      ctx.fillStyle = '#15212a';
+      ctx.fillText(line,center,baseline,232);
+      const at = highlight ? line.indexOf(highlight) : -1;
+      if(at < 0) return;
+      const lineWidth = ctx.measureText(line).width;
+      ctx.save();
+      ctx.translate(center,baseline);
+      ctx.scale(Math.min(1,232/lineWidth),1);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#b51527';
+      ctx.fillText(highlight,-lineWidth/2+ctx.measureText(line.slice(0,at)).width,0);
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+
+  function idleGesture(timer,now,enabled){
+    if(!enabled){
+      if(timer.start !== null) timer.start = timer.next = null;
+      return 0;
+    }
+    if(timer.next === null){
+      timer.next = now + timer.min + Math.random() * (timer.max - timer.min);
+    }
+    if(timer.start === null && now >= timer.next) timer.start = now;
+    if(timer.start === null) return 0;
+    const progress = (now-timer.start) / timer.duration;
+    if(progress < 1) return progress;
+    timer.start = timer.next = null;
+    return 0;
+  }
+
+  const duckDetail = document.createElement('canvas');
+  duckDetail.width = duckDetail.height = 512;
+  const duckDetailCtx = duckDetail.getContext('2d');
+
+  function drawRestingDuck(frame,dx,dy,lift,swing){
+    drawCell(imgDuck,frame,dx,dy,0,lift ? null : swing);
+    if(!lift) return;
+
+    const detail = duckDetailCtx;
+    const [column,row] = frameMap[frame];
+    const pivotX = 154;
+    const pivotY = 342;
+    const centerX = 118;
+    const centerY = 347;
+    const radiusX = 54;
+    const radiusY = 33;
+    detail.clearRect(0,0,512,512);
+    detail.save();
+    detail.translate(pivotX,pivotY);
+    detail.rotate(lift);
+    detail.translate(-pivotX,-pivotY);
+    DuckSkins.draw(detail,imgDuck,column,row,cfg.skin,'duck',0,0,512,512,null);
+    detail.restore();
+
+    // Fade only the surrounding feathers to join the moving patch to the body.
+    detail.save();
+    detail.globalCompositeOperation = 'destination-in';
+    detail.translate(centerX,centerY);
+    detail.scale(radiusX,radiusY);
+    const feather = detail.createRadialGradient(0,0,0.50,0,0,1);
+    feather.addColorStop(0,'#000');
+    feather.addColorStop(0.47,'#000');
+    feather.addColorStop(1,'transparent');
+    detail.fillStyle = feather;
+    detail.fillRect(-512/radiusX,-512/radiusY,1024/radiusX,1024/radiusY);
+    detail.restore();
+    ctx.drawImage(duckDetail,dx,dy);
+    if(cfg.skin === 'donghua') DuckSkins.drawJadeMedal(ctx,column,row,dx,dy,512,512,swing);
+  }
+
+  function drawSleepLetters(now,x,y,phase){
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    for(let i=0;i<3;i++){
+      const rise = ((now + phase + i * 900) % 2700) / 2700;
+      ctx.globalAlpha = Math.sin(rise * Math.PI) * 0.92;
+      ctx.font = '900 ' + (15 + rise*16) + 'px Arial, sans-serif';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#20283e';
+      ctx.fillStyle = '#dcf4ff';
+      const px = x + rise * 24;
+      const py = y - rise * 60;
+      ctx.strokeText(i === 0 ? 'Z' : 'z',px,py);
+      ctx.fillText(i === 0 ? 'Z' : 'z',px,py);
+    }
+    ctx.restore();
+  }
+
+  function sleepBreath(now,start){
+    return Math.sin((now - start) * Math.PI * 2 / 3600) * 1.2;
+  }
+
+  function render(now){
+    const duckAutoSleeping = isScheduledDuckSleep(now);
+    const duckSleeping = cfg.duckSleeping || duckAutoSleeping;
+    const rewardAvailable = cfg.showDuck && duckSleeping;
+    const pinchAvailable = cfg.showDuck && cfg.showHuman && !duckSleeping && !cfg.humanSleeping;
+    if(!pinchAvailable || (pinch && now-pinch.start>=PINCH_MS)) pinch = null;
+    const pinchElapsed = pinch ? now-pinch.start : -1;
+    const pinchTime = pinchElapsed / PINCH_TIME_SCALE;
+    if(pinch && !pinch.latch && pinchTime >= PINCH_CONTACT){
+      pinch.latch = true;
+      if(cfg.duckVoiceEnabled && cfg.duckVoiceVolume > 0){
+        bridgeSend({sender:'overlay',type:'duck-pinch-sound',volume:String(cfg.duckVoiceVolume)});
+      }
+    }
+    if((rewardAvailable !== lastWakeRewardState || pinchAvailable !== lastPinchRewardState || now-wakeRewardStateSentAt>=1500) &&
+      bridgeSend({sender:'overlay',type:rewardAvailable?'wake-reward-show':'wake-reward-hide',pinch:String(pinchAvailable)})){
+      lastWakeRewardState = rewardAvailable;
+      lastPinchRewardState = pinchAvailable;
+      wakeRewardStateSentAt = now;
+    }
+    if(wakeShout && now >= wakeShout.until) wakeShout = null;
+    const wakeBubble = !duckSleeping && Boolean(wakeShout);
+    const wakeElapsed = wakeBubble ? now-wakeShout.start : 0;
+    const wakeYelling = wakeBubble && wakeElapsed < WAKE_REACTION_MS;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    if(cfg.humanSleeping){
+      if(humanSleepStarted === null){
+        humanSleepStarted = now;
+        testMode = null;
+        speakingUntil = 0;
+      }
+    } else humanSleepStarted = null;
+
+    if(duckSleeping){
+      duckSleepStarted ??= now;
+    } else if(duckSleepStarted !== null){
+      const paused = now - duckSleepStarted;
+      if(duckFeed) duckFeed.start += paused;
+      if(activeQuote){
+        activeQuote.start += paused;
+        activeQuote.until += paused;
+      }
+      if(pendingSleepQuack){
+        startDuckQuack(now);
+        pendingSleepQuack = false;
+      }else if(duckTestUntil > duckSleepStarted){
+        duckTestUntil += paused;
+      }
+      duckSleepStarted = null;
+    }
+    const humanBlinking = !cfg.humanSleeping && stepBlinkTimer(avatarBlink, now);
+    const duckBlinking = !duckSleeping && stepBlinkTimer(duckBlink, now);
+
+    let db = lastDb;
+    if(DEMO){
+      const t = (now / 1000) % 12;
+      if(t < 3) db = -70;
+      else if(t < 6) db = -32;
+      else if(t < 7.5) db = -17;
+      else if(t < 10) db = -31;
+      else db = -70;
+    }
+    if(testMode && now < testUntil){
+      if(testMode === 'talk') db = -28;
+    } else if(testMode && now >= testUntil){
+      testMode = null;
+    }
+
+    const speaking = !cfg.humanSleeping && computeSpeaking(db, now);
+    const micRaging = computeRage(db, now);
+    const raging = !cfg.humanSleeping && (micRaging || testMode === 'rage');
+    const quacking = !duckSleeping && now < duckTestUntil;
+    if(!duckSleeping && activeQuote && now >= activeQuote.until) activeQuote = null;
+    if(!duckSleeping && !activeQuote && !quacking && !duckFeed && !duckFeedQueue.length && quoteQueue.length){
+      const text = quoteQueue.shift();
+      activeQuote = {text,start:now,until:now+duckQuoteDuration(text)};
+    }
+    const quoting = !duckSleeping && Boolean(activeQuote) && !quacking;
+    const duckRaging = !duckSleeping && (wakeYelling || quacking || (micRaging && cfg.duckRageEnabled));
+
+    let humanFrame = 'idle';
+    if(cfg.humanSleeping) humanFrame = 'blink';
+    else if(raging) humanFrame = humanBlinking ? 'rageBlink' : 'rage';
+    else if(speaking) humanFrame = humanBlinking ? 'talkBlink' : 'talk';
+    else humanFrame = humanBlinking ? 'blink' : 'idle';
+
+    const quackElapsed = quacking ? (now - (duckTestUntil - DUCK_QUACK_MS)) / 1000 : 0;
+    const quackPhase = quackElapsed * Math.PI * 2;
+    const wingBeat = quackPhase * cfg.duckQuackFlapHz;
+    const wingsRaised = cfg.duckQuackFlapHz > 0 && Math.cos(wingBeat) >= -0.2;
+
+    const feedElapsed = duckSleeping ? 0 : stepDuckFeed(now);
+    const pecking = duckFeed && feedElapsed >= DUCK_PECK_START_MS && feedElapsed < DUCK_PECK_START_MS + DUCK_PECK_MS;
+    const reachPeak = Math.min(1,Math.max(0,(feedElapsed-250)/(DUCK_SEED_FLIGHT_MS-250)));
+    const reachRelease = Math.min(1,Math.max(0,(feedElapsed-DUCK_SEED_FLIGHT_MS)/220));
+    const feedTurn = duckFeed && !quacking ? 0.16 * Math.sin(reachPeak * Math.PI / 2) * (1-reachRelease) : 0;
+    const dancing = !duckSleeping && duckFeed?.count === DUCK_FEED_GOAL && feedElapsed >= DUCK_DANCE_START_MS && feedElapsed < DUCK_DANCE_END_MS;
+    const danceTime = dancing ? feedElapsed - DUCK_DANCE_START_MS : 0;
+    const danceWingsUp = Math.sin(danceTime * Math.PI * 2 / 420) > -0.12;
+    const danceTurnPhase = (danceTime + 100) % 1050;
+    const danceFacesLeft = Math.floor((danceTime + 100) / 1050) % 2 === 1;
+    let duckFrame = 'idle';
+    if(quacking && !wingsRaised){
+      duckFrame = duckBlinking && cfg.duckBlinkEnabled ? 'talkBlink' : 'talk';
+    } else if(duckRaging){
+      duckFrame = duckBlinking && cfg.duckBlinkEnabled ? 'rageBlink' : 'rage';
+      if(!quacking && cfg.duckFlapEnabled && Math.sin(now/1000 * Math.PI*2*cfg.duckFlapHz) < -0.35){
+        duckFrame = 'talk';
+      }
+    } else {
+      duckFrame = (duckBlinking && cfg.duckBlinkEnabled) ? 'blink' : 'idle';
+    }
+
+    if(!quacking && (pecking || dancing)){
+      duckFrame = pecking ? 'talk' : (danceWingsUp ? 'rageBlink' : 'talkBlink');
+    }
+    if(wakeYelling){
+      const elapsed = wakeElapsed;
+      duckFrame = elapsed < 335 || (elapsed >= 402 && elapsed < 685) ? 'rage' : 'idle';
+    }
+    if(duckSleeping) duckFrame = 'blink';
+    if(quoting && !wakeYelling){
+      const mouthOpen = (now - activeQuote.start) % 370 < 255;
+      const closingEyes = duckBlinking && cfg.duckBlinkEnabled;
+      duckFrame = mouthOpen ? (closingEyes ? 'talkBlink' : 'talk') : (closingEyes ? 'blink' : 'idle');
+    }
+    const shakeX = (speaking && cfg.shakeEnabled) ? Math.sin(now/1000*Math.PI*2*cfg.shakeHz) * cfg.shakePx : 0;
+    const shakeY = (speaking && cfg.shakeEnabled) ? Math.cos(now/1000*Math.PI*2*cfg.shakeHz*0.87) * cfg.shakePx * 0.55 : 0;
+    const duckBobY = (micRaging && duckRaging && !quacking) ? Math.sin(now/1000*Math.PI*2*cfg.duckBobHz + 0.9) * cfg.duckBobPx : 0;
+    const duckBobX = (micRaging && duckRaging && !quacking) ? Math.cos(now/1000*Math.PI*2*cfg.duckBobHz*0.8) * (cfg.duckBobPx*0.22) : 0;
+    const glow = (raging && cfg.glowEnabled) ? cfg.glowStrength : 0;
+
+    const quackShake = quacking ? cfg.duckQuackShakePct / 100 : 0;
+    const duckQuackX = Math.sin(quackPhase * 8) * 3 * quackShake;
+    const duckQuackY = ((Math.cos(quackPhase * 4) - 1) * 3 + Math.sin(quackPhase * 8)) * quackShake;
+
+    const feedX = !quacking && dancing ? Math.sin(feedElapsed / 85) * 7 : 0;
+    const feedY = !quacking && pecking ? Math.sin((feedElapsed - DUCK_PECK_START_MS) / DUCK_PECK_MS * Math.PI) * 8
+      : (!quacking && dancing ? -Math.abs(Math.sin(feedElapsed / 115)) * 13 : 0);
+    const resting = !speaking && !raging && !quacking && !quoting && !duckFeed;
+    const dt = Math.min(50, now - (idleLastFrame || now));
+    idleLastFrame = now;
+    idleBlend += ((resting ? 1 : 0) - idleBlend) * (1 - Math.exp(-dt / 230));
+    const breath = Math.sin(now * Math.PI * 2 / 4300);
+    const idleX = Math.sin(now * Math.PI * 2 / 6700) * 0.65 * idleBlend;
+    const idleY = breath * 1.15 * idleBlend;
+    const sharedX = shakeX + idleX;
+    const sharedY = shakeY + idleY;
+    const humanY = cfg.humanSleeping ? sleepBreath(now,humanSleepStarted) : sharedY;
+    const humanX = cfg.humanSleeping ? 0 : sharedX;
+    const pinchAnchor = pinchAnchors[cfg.skin] || pinchAnchors.classic;
+    const pinchRecoil = pinchTime < PINCH_CONTACT ? 0
+      : Math.sin(Math.min(1,(pinchTime-PINCH_CONTACT)/470)*Math.PI) * 9;
+    const pinchHumanX = humanX+pinchRecoil;
+    const pinchHumanY = humanY-pinchRecoil*.35;
+    if(pinch) drawPinchHuman(pinchTime,pinchHumanX,pinchHumanY,pinchAnchor);
+    else if(cfg.showHuman) drawCell(imgHuman,humanFrame,humanX,humanY,glow);
+    const wakeSettle = wakeYelling ? (1-wakeElapsed/WAKE_REACTION_MS)**1.6 : 0;
+    const wakeX = Math.sin(wakeElapsed/115) * 2.3 * wakeSettle;
+    const wakeY = -Math.abs(Math.sin(wakeElapsed/160)) * 3.2 * wakeSettle;
+    const duckX = duckSleeping ? humanX : sharedX + duckBobX + duckQuackX + feedX + wakeX;
+    const duckY = duckSleeping ? humanY : sharedY + duckBobY + duckQuackY + feedY + wakeY;
+    const duckGlow = duckRaging && cfg.glowEnabled ? cfg.glowStrength : 0;
+    const wingProgress = idleGesture(wingFidget,now,resting && !duckSleeping && cfg.showDuck);
+    const medalProgress = idleGesture(medalFidget,now,resting && !duckSleeping && cfg.showDuck && cfg.skin === 'donghua');
+    const wingLift = Math.sin(wingProgress * Math.PI) * 0.095 * idleBlend;
+    const idleMedal = Math.sin(medalProgress * Math.PI * 2) * Math.sin(medalProgress * Math.PI) * 0.13 * idleBlend;
+    const danceMedal = dancing ? Math.sin(danceTime * Math.PI * 2 / 700 + 0.85) * 0.19 : 0;
+    const quackMedal = quacking ? Math.sin(quackPhase * 5 + 0.55) * 0.16 * quackShake : 0;
+    const medalAngle = Math.max(-0.23,Math.min(0.23,idleMedal+danceMedal+quackMedal-feedTurn*0.65-shakeX*0.06));
+    if(pinch) drawPinchDuck(pinchTime,sharedX,sharedY,medalAngle,pinchAnchor);
+    else if(cfg.showDuck && duckSleeping){
+      drawCell(imgDuck,duckFrame,duckX,duckY,0,medalAngle);
+    }else if(cfg.showDuck && dancing && !quacking){
+
+      const ease = Math.min(1, danceTime / 190, (DUCK_DANCE_DURATION_MS - danceTime) / 190);
+      const turn = Math.sin(danceTime * Math.PI * 2 / 700) * 0.16 * ease;
+      ctx.save();
+      ctx.translate(154 + duckX, 411 + duckY);
+      ctx.rotate(turn);
+      ctx.translate(-154, -411);
+      drawDancingDuck(duckFrame, danceFacesLeft, danceTurnPhase,medalAngle);
+      ctx.restore();
+      drawDuckDanceHearts(feedElapsed, duckX, duckY);
+    }else if(cfg.showDuck){
+
+      const glancePhase = (now + 3600) % 15800;
+      const tilt = feedTurn + (glancePhase < 1260 ? Math.sin(glancePhase / 1260 * Math.PI) * 0.042 * idleBlend : 0);
+      if(tilt){
+        ctx.save();
+        ctx.translate(154 + duckX, 411 + duckY);
+        ctx.rotate(tilt);
+        ctx.translate(-154, -411);
+        if(resting) drawRestingDuck(duckFrame,0,0,wingLift,medalAngle); else drawCell(imgDuck, duckFrame, 0, 0, duckGlow,medalAngle);
+        ctx.restore();
+      }else{
+        if(resting) drawRestingDuck(duckFrame,duckX,duckY,wingLift,medalAngle); else drawCell(imgDuck, duckFrame, duckX, duckY, duckGlow,medalAngle);
+      }
+    }
+    // The sixth pose is the final shouting emotion; the sound strokes also
+    // stay active in the adjacent rage pose to prevent flicker on eye blinks.
+    if(pinch){
+      if(pinchTime >= 1600) drawDuckQuote(pinch.text);
+    }else if(cfg.showDuck && !duckSleeping){
+      if(quacking && !wakeBubble) drawDuckQuackBubble(duckX - 11, duckY + 18);
+      if(duckRaging) drawDuckShoutLines(now, duckX, duckY);
+      if(wakeBubble) drawDuckQuote(wakeShout.text,wakeShout.name);
+      else if(quoting) drawDuckQuote(activeQuote.text);
+      if(!wakeBubble) drawDuckFeed(feedElapsed, duckX, duckY, feedTurn);
+    }
+    const satietyVisible = renderPeriodicSatiety(now,cfg.showDuck && !duckSleeping && !duckFeed && !quoting && !duckRaging && !wakeBubble && !pinch);
+    if(pinch && pinchTime >= PINCH_CONTACT) drawPinchAnger(pinchHumanX,pinchHumanY);
+    if(cfg.showHuman && cfg.humanSleeping) drawSleepLetters(now,421,244+humanY,0);
+    if(cfg.showDuck && duckSleeping) drawSleepLetters(now,222+duckX,273+duckY,450);
+    updateMeter(db);
+    const blinkState = [humanBlinking,duckBlinking && cfg.duckBlinkEnabled,cfg.humanSleeping,duckSleeping,duckAutoSleeping,Boolean(pinch)].join('/');
+    if((now-lastBridgeStateAt>=600 || blinkState !== lastBridgeBlink) && obsState.connected){
+      lastBridgeBlink = blinkState;
+      lastBridgeStateAt=now;
+      bridgeSend({sender:'overlay',type:'status',db,humanSleeping:cfg.humanSleeping,duckSleeping,duckAutoSleeping,speaking,raging,humanFrame,duckFrame,humanX,humanY,duckX,duckY,pinchElapsed,pinchLine:pinch && pinchTime>=1600 ? pinch.text : null,wakeAnimating:wakeYelling,wakeShout:wakeBubble ? wakeShout.text : null,satietyVisible,duckEatenTotal,duckWingLift:wingLift,duckMedalSwing:medalAngle,duckDanceLook:dancing ? (danceFacesLeft ? "left" : "right") : null,mic:cfg.micName});
+    }
+    if(cfg.debug){
+      statusBox.classList.remove('hidden');
+      statusBox.textContent = `db=${db.toFixed(1)} | speech=${speaking} | rage=${raging} | human=${humanFrame} | duck=${duckFrame}`;
+    } else if(!panel.classList.contains('hidden')) {
+      statusBox.classList.add('hidden');
+    }
+    requestAnimationFrame(render);
+  }
+
+  function computeSpeaking(db, now){
+    if(db >= cfg.openDb) speakingUntil = now + cfg.holdMs;
+    if(db <= cfg.closeDb && now > speakingUntil) return false;
+    return now < speakingUntil || db >= cfg.openDb;
+  }
+  function computeRage(db, now){
+    if(db >= cfg.rageDb) rageUntil = now + cfg.rageHoldMs;
+    return now < rageUntil;
+  }
+
+  function awaitImage(img){
+    return img.complete && img.naturalWidth ? Promise.resolve() : new Promise(r => img.onload = r);
+  }
+
+  // Connect even if an image failed to load. A missing PNG must not make the dock wait forever.
+  if(!DEMO)connectObs();
+  const assetsReady=Promise.all([
+    awaitImage(imgHuman),awaitImage(imgDuck),DuckSkins.ready
+  ]);
+  assetsReady.then(() => {
+    log('Слои загружены: human.png и duck.png');
+    updateValueLabels();
+    requestAnimationFrame(render);
+    if(DEMO){ showStatus('Демо-режим включён'); panel.classList.remove('hidden'); }
+  });
+})();
+</script>
+</body>
+</html>

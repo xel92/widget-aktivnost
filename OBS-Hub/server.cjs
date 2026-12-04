@@ -6,6 +6,8 @@ fs.mkdirSync(DATA,{recursive:true});
 function read(name,fallback){const file=path.join(DATA,name);if(!fs.existsSync(file))return fallback;try{return JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));}catch{throw Error(`Повреждён ${file}. Восстановите файл из .bak перед запуском.`);}}
 function write(name,value){const file=path.join(DATA,name);fs.writeFileSync(file+'.tmp',JSON.stringify(value,null,2));if(fs.existsSync(file))fs.copyFileSync(file,file+'.bak');fs.renameSync(file+'.tmp',file);}
 let config=read('config.json',{settings:{...DEFAULTS,resetMode:'manual'},bridge:{port:8080,password:''},autoReset:true});
+let duckState=read('duck-settings.json',{});
+const duckKeys=new Set(['pngtuber_duck_v583_dock_cfg','pngtuber_duck_v583_dock_conn','pngtuber_duck_v581_cfg','pngtuber-duck-feed-total','pngtuber-duck-feed-total-eaten','pngtuber-duck-quote-deck']);
 let hub=read('hub.json',[{title:'PNGTuber Duck',url:'http://127.0.0.1:17893/panels/pngtuber-duck/dock.html'},{title:'Таймер стрима',url:'http://127.0.0.1:18390/'}]);
 let engine=new Engine(config.settings),state=read('progress.json',null),streamId=state?.streamId||'';
 if(state){engine.restore(state.engine);engine.seenMessages=new Map(state.seenMessages||[]);}
@@ -30,6 +32,7 @@ const server=http.createServer(async(req,res)=>{
  if(req.headers.host!==host||req.headers.origin&&req.headers.origin!==`http://${host}`){res.writeHead(403);return res.end();}
  const url=new URL(req.url,`http://${host}`);
  const json=data=>{res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');res.end(JSON.stringify(data));};
+ if(req.method==='GET'&&url.pathname==='/api/duck-state')return json(duckState);
  if(req.method==='GET'&&url.pathname==='/api/services'){
    const timer=await new Promise(resolve=>{const c=require('node:net').createConnection({host:'127.0.0.1',port:18390});const done=v=>{c.destroy();resolve(v);};c.setTimeout(800,()=>done(false));c.once('connect',()=>done(true));c.once('error',()=>done(false));});
    const dirs=read('local-panels.json',{'pngtuber-duck':'panels/pngtuber-duck'});
@@ -48,7 +51,7 @@ const server=http.createServer(async(req,res)=>{
    res.setHeader('Content-Type',mime[path.extname(real).toLowerCase()]);fs.createReadStream(real).pipe(res);return;
  }
  if(req.method==='GET'&&url.pathname==='/api/hub')return json(hub);
- if(req.method==='GET'&&url.pathname==='/api/status')return json({app:'rank-cards-local',version:'1.1.0',config:publicConfig(),status,error,users:engine.users.size,session:engine.sessionId,overlayClients:clients.size});
+ if(req.method==='GET'&&url.pathname==='/api/status')return json({app:'rank-cards-local',version:'1.2.0',config:publicConfig(),status,error,users:engine.users.size,session:engine.sessionId,overlayClients:clients.size});
  if(req.method==='GET'&&url.pathname==='/events'){
   res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache','Connection':'keep-alive'});clients.add(res);send(res,'settings',config.settings);
   if(engine.s.previewPinned&&!active)demo(engine.s.testRank,true);else if(active?.u.pinned)send(res,'show',active);
@@ -57,6 +60,7 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='POST'&&url.pathname.startsWith('/api/')){
   if(!req.headers['content-type']?.startsWith('application/json')){res.writeHead(415);return res.end();}
   let body='';for await(const chunk of req){body+=chunk;if(body.length>100000)throw Error('Слишком большой запрос');}const d=JSON.parse(body||'{}');
+  if(url.pathname==='/api/duck-state'){if(!duckKeys.has(d.key)||typeof d.value!=='string'||d.value.length>30000)throw Error('Invalid Duck setting');const next={...duckState,[d.key]:d.value};write('duck-settings.json',next);duckState=next;return json({ok:true});}
   if(url.pathname==='/api/shutdown'){json({ok:true});setTimeout(stop,50);return;}
   if(url.pathname==='/api/hub'){
    if(!Array.isArray(d.panels)||d.panels.length>100)throw Error('Максимум 100 панелей');
