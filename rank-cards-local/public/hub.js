@@ -1,0 +1,11 @@
+const $=id=>document.getElementById(id);let panels=[];
+async function save(){const r=await fetch('/api/hub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({panels})});if(!r.ok)throw Error((await r.json()).error);}
+function show(title,url){$('home').hidden=true;$('viewer').hidden=false;$('back').hidden=false;$('heading').textContent=title;$('frame').src=url;$('external').href=url;}
+$('back').onclick=()=>{$('frame').src='about:blank';$('home').hidden=false;$('viewer').hidden=true;$('back').hidden=true;$('heading').textContent='Панели стрима';};
+function render(){const root=$('panels');root.replaceChildren();for(const [i,p]of [{title:'Плашки рангов',url:'/ranks?dock=1'},...panels].entries()){const row=document.createElement('div');row.className='row';const open=document.createElement('button');open.className='open';open.textContent=p.title;open.onclick=()=>show(p.title,p.url);row.append(open);if(i){const del=document.createElement('button');del.className='remove';del.textContent='×';del.setAttribute('aria-label','Удалить '+p.title);del.onclick=async()=>{if(!confirm('Убрать панель из хаба?'))return;const old=panels;panels=panels.filter((_,n)=>n!==i-1);try{await save();render();}catch(e){panels=old;$('status').textContent=e.message;}};row.append(del);}root.append(row);}}
+$('add').onsubmit=async e=>{e.preventDefault();const p={title:$('title').value.trim(),url:$('url').value.trim()};try{const u=new URL(p.url);if(!['http:','https:'].includes(u.protocol))throw Error('Нужен HTTP/HTTPS адрес');panels.push(p);try{await save();}catch(e){panels.pop();throw e;}render();$('add').reset();$('status').textContent='Панель добавлена.';}catch(e){$('status').textContent=e.message;}};
+fetch('/api/hub').then(r=>r.json()).then(d=>{panels=d;render();}).catch(e=>$('status').textContent='Сервер недоступен: '+e.message);
+
+window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===$('frame').contentWindow&&e.data?.type==='obs-hub-back')$('back').click();});
+async function health(){try{const d=await(await fetch('/api/services')).json();$('status').textContent=(d.duck?'Duck: файлы найдены. ':'Duck: требуется импорт папки через Install.cmd. ')+(d.timer?'Таймер: порт 18390 доступен.':'Таймер: порт 18390 недоступен — сервер не запущен.');}catch{}}
+health();setInterval(health,10000);

@@ -1,3 +1,5 @@
+document.querySelector('.hub-back').addEventListener('click',e=>{if(window.parent!==window){e.preventDefault();parent.postMessage({type:'obs-hub-back'},location.origin);}});
+if(new URLSearchParams(location.search).has('dock'))document.body.classList.add('dock');
 let current,fields;
 const $=id=>document.getElementById(id);
 async function api(url,data){const r=await fetch(url,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});const v=await r.json();if(!r.ok)throw Error(v.error||r.status);return v;}
